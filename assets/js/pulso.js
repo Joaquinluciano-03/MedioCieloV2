@@ -100,16 +100,20 @@
     return new Blob([c, puntos], { type: 'image/bmp' });
   };
 
+  /** Espera a que una imagen se pueda mostrar sin demora. En una página que todavía no se ve (la que se prepara antes del clic) el navegador no
+      descomprime nada: ahí alcanza con que haya llegado, y se descomprime en el primer cuadro. */
+  const lista = i => { if (!document.prerendering) return i.decode(); i.decoding = 'sync'; return new Promise((si, no) => { i.onload = si; i.onerror = no; }); };
+
   /** Pone una imagen igual en el lugar del lienzo, que queda escondido por si hay que volver a pintarlo. */
   const cuajar = async (lienzo, opaca) => {
     const { width: w, height: h } = lienzo, i = new Image(), vez = lienzo.vez = (lienzo.vez || 0) + 1; if (!w || !h) return;
     i.alt = ''; try { i.src = URL.createObjectURL(bmp(lienzo.getContext('2d').getImageData(0, 0, w, h).data, w, -h, opaca)); } catch { return; }   // con una foto abierta desde el disco no se puede: queda el lienzo
-    try { await i.decode(); } catch { return; } finally { URL.revokeObjectURL(i.src); }
+    try { await lista(i); } catch { return; } finally { URL.revokeObjectURL(i.src); }
     if (lienzo.vez !== vez) return;
     const previa = lienzo.nextElementSibling; if (previa && previa.localName === 'img') previa.remove();
     lienzo.after(i); lienzo.style.display = 'none';
   };
 
   /** sumar(f): f(segundos, desde el pulso anterior) corre en cada pulso. estrellas(caja, lista, sobra): las de esta noche. brillo: 0 las apaga. */
-  global.Pulso = { brillo: 1, sumar: f => { oyentes.push(f); pedir(); }, estrellas: poner, pedir, bmp, cuajar };
+  global.Pulso = { brillo: 1, sumar: f => { oyentes.push(f); pedir(); }, estrellas: poner, pedir, bmp, lista, cuajar };
 })(globalThis);

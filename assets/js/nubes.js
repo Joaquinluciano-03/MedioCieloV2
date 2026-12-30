@@ -71,19 +71,22 @@ void main() {
     const mezclar = (a, b, k) => a.map((c, i) => c.map((v, j) => v + (b[i][j] - v) * k));
     const AJUSTES = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' };
     const enBlanco = () => (typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas'));
+    /** Un respiro entre pasos. En una página que todavía no se ve, el navegador atiende los relojes una vez por segundo; los mensajes, enseguida. */
+    const respiro = () => new Promise(si => { if (typeof document === 'undefined' || !document.prerendering) return setTimeout(si, 16); const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); si(); }; port2.postMessage(0); });
 
     /** Ruido suave y sin costuras: hace de viento, de fase y de claros que pasan. */
     let ruido = null;
     const hacerRuido = () => {
       const N = 128, d = new Uint8Array(N * N * 4); let s = 7; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const octavas = [[4, 0.6], [8, 0.28], [16, 0.12]].map(([q, peso]) => ({ q, peso, en: Array.from({ length: N }, (_, x) => { const X = x / N * q, i = X | 0, f = X - i; return [i, (i + 1) % q, f * f * (3 - 2 * f)]; }) }));
       for (let c = 0; c < 4; c++) {
-        const suma = new Float32Array(N * N);
-        for (const [q, peso] of [[4, 0.6], [8, 0.28], [16, 0.12]]) {
-          const g = Array.from({ length: q * q }, azar), f = i => i * i * (3 - 2 * i), v = (m, n) => g[(n % q) * q + m % q];
-          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N * q, Y = y / N * q, i = X | 0, j = Y | 0, a = f(X - i), b = f(Y - j); suma[y * N + x] += peso * ((v(i, j) * (1 - a) + v(i + 1, j) * a) * (1 - b) + (v(i, j + 1) * (1 - a) + v(i + 1, j + 1) * a) * b); }
+        const suma = new Float32Array(N * N); let lo = 9, hi = 0;
+        for (const { q, peso, en } of octavas) {
+          const g = Array.from({ length: q * q }, azar);
+          for (let y = 0, n = 0; y < N; y++) { const [j, j1, b] = en[y]; for (let x = 0; x < N; x++) { const e = en[x], i = e[0], i1 = e[1], a = e[2]; suma[n++] += peso * ((g[j * q + i] * (1 - a) + g[j * q + i1] * a) * (1 - b) + (g[j1 * q + i] * (1 - a) + g[j1 * q + i1] * a) * b); } }
         }
-        const lo = Math.min(...suma), hi = Math.max(...suma);
-        suma.forEach((v, i) => { d[i * 4 + c] = (v - lo) / (hi - lo) * 255; });
+        for (const v of suma) { if (v < lo) lo = v; if (v > hi) hi = v; }
+        for (let i = 0; i < suma.length; i++) d[i * 4 + c] = (suma[i] - lo) / (hi - lo) * 255;
       }
       return d;
     };
@@ -100,7 +103,7 @@ void main() {
         const { gl } = this, P = gl.createProgram(), aparte = gl.getExtension('KHR_parallel_shader_compile');
         for (const [tipo, codigo] of [[gl.VERTEX_SHADER, VERTICE], [gl.FRAGMENT_SHADER, COLOR]]) { const s = gl.createShader(tipo); gl.shaderSource(s, codigo); gl.compileShader(s); gl.attachShader(P, s); }
         gl.linkProgram(P);
-        while (aparte && !gl.isContextLost() && !gl.getProgramParameter(P, aparte.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 16));
+        while (aparte && !gl.isContextLost() && !gl.getProgramParameter(P, aparte.COMPLETION_STATUS_KHR)) await respiro();
         if (gl.isContextLost()) return;
         if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error('programa');
         gl.useProgram(P); this.u = Object.fromEntries(NOMBRES.map(n => [n, gl.getUniformLocation(P, n)]));
@@ -197,9 +200,10 @@ void main() {
       return trozos;
     };
     const lamina = async o => {
-      const im = await abrir(o.foto);
+      const foto = abrir(o.foto); foto.catch(() => {});
       if (!taller || taller.gl.isContextLost()) { const nuevo = new Taller(enBlanco()); await nuevo.preparar(); taller = nuevo; }
-      taller.colgar(im); taller.medir(o.m); taller.pintar({ luz: o.luz, espejo: o.espejo, claro: o.claro, lisa: 1 });
+      const im = await foto; if (o.sirve && !o.sirve()) throw new Error('tarde');
+      taller.colgar(im); taller.medir(o.m); taller.pintar({ viento: o.viento, luz: o.luz, espejo: o.espejo, claro: o.claro, lisa: 1 });
       const { gl, lienzo: { width: W, height: H } } = taller, puntos = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, puntos);
       yo.postMessage({ que: 'lamina', id: o.id, vez: o.vez, W, H, trozos: recortar(puntos, W, H) });
     };
@@ -263,11 +267,12 @@ void main() {
     b.armado = ++veces; b.m = null; b.lienzo.classList.toggle('nube--lamina', laminas);
     observar(b.lienzo);                                                  // enseguida avisa la medida justa, y ahí se encarga
   };
-  const encargar = b => {
+  const encargar = (b, antes) => {
     const vez = b.armado = ++veces;
     foto(b.foto, b.m).then(f => {
-      if (b.armado !== vez || !decir) return;
+      if (b.armado !== vez || !(antes || decir)) return;
       const orden = { id: b.id, vez, foto: f, luz: b.luz, espejo: b.espejo, cierre: b.cierre, claro: b.claro, m: b.m };
+      if (antes) return antes({ que: 'lamina', viento: laminas ? 0 : b.m.viento, sirve: () => document.prerendering, ...orden });
       if (laminas) return decir({ que: 'lamina', ...orden });
       const lienzo = aparte ? b.lienzo.transferControlToOffscreen() : b.lienzo;
       decir({ que: 'armar', lienzo, visible: b.visible, ...orden }, aparte ? [lienzo] : []);
@@ -276,6 +281,7 @@ void main() {
   /** Cambia el elemento de un banco por otro que ocupa el mismo lugar. */
   const cambiar = (b, nuevo) => {
     for (const o of [cerca, lejos, ver, tamano]) o.unobserve(b.lienzo);
+    if (b.quieta) nuevo.style.cssText = 'transition: none; translate: none';
     b.lienzo.replaceWith(nuevo); b.lienzo = nuevo; for (const o of [cerca, lejos, ver]) o.observe(nuevo);
   };
   /** Un lienzo soltado no se vuelve a usar: en su lugar queda uno limpio, listo para cuando haga falta. */
@@ -287,6 +293,7 @@ void main() {
   /** Sin WebGL: la foto, teñida con CSS. */
   const rendirse = b => {
     if (!bancos.includes(b)) return;
+    if (b.quieta) { b.lienzo.remove(); bancos.splice(bancos.indexOf(b), 1); return; }
     const i = document.createElement('i'); i.className = `${b.limpio.className} nube--foto`; i.dataset.luz = b.luz; i.setAttribute('aria-hidden', 'true');
     i.style.setProperty('--foto', `url("${new URL(`assets/img/nubes/${b.foto}.webp`, document.baseURI).href}")`);
     b.lienzo.replaceWith(i); bancos.splice(bancos.indexOf(b), 1);
@@ -303,21 +310,31 @@ void main() {
   const tamano = new ResizeObserver(es => es.forEach(e => {
     const b = de(e), px = e.devicePixelContentBoxSize, antes = b && b.m; if (!b || !b.armado || !decir) return;
     b.justo = px && px[0] && global.devicePixelRatio <= 2 ? [px[0].inlineSize, px[0].blockSize] : null;
-    const m = medir(b); if (!m || (antes && m.w === antes.w && m.h === antes.h && m.dpr === antes.dpr)) return;
+    const m = medir(b); if (!m || (antes && m.w === antes.w && m.h === antes.h && m.dpr === antes.dpr && (!laminas || String(m.justo) === String(antes.justo)))) return;
     b.m = m; clearTimeout(b.espera);
     if (!antes) encargar(b); else if (laminas) b.espera = setTimeout(() => encargar(b), 220); else decir({ que: 'medir', id: b.id, m });
   }));
   const observar = e => { try { tamano.observe(e, { box: 'device-pixel-content-box' }); } catch { tamano.observe(e); } };
 
+  /** Los pedazos que mandó el pintor, listos para mostrarse, en un elemento que ocupa el lugar del lienzo. */
+  const juntar = async (b, { W, H, trozos }) => {
+    const n = document.createElement('div'), partes = trozos.map(({ x, y, w, h, imagen }) => { const i = new Image(); i.alt = ''; i.style.cssText = `left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`; i.src = URL.createObjectURL(imagen); return i; });
+    try { await Promise.all(partes.map(global.Pulso.lista)); } finally { partes.forEach(i => URL.revokeObjectURL(i.src)); }
+    for (const a of b.lienzo.attributes) n.setAttribute(a.name, a.value);
+    n.append(...partes); return n;
+  };
+  const relevar = b => { if (b.quieta) b.quieta.remove(); b.quieta = null; };
+
   const AVISOS = {
-    lista(b) { b.lista = true; b.lienzo.classList.add('nube--lista'); },
+    lista(b) {
+      b.lista = true; if (!b.quieta) return b.lienzo.classList.add('nube--lista');
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (b.lista) { b.lienzo.classList.add('nube--lista'); relevar(b); } }));   // dos cuadros después ya llegó su dibujo: una reemplaza a la otra sin que se note
+    },
     /** Llegó pintada: ocupa el lugar del lienzo. Al procesador, una imagen le cuesta la tercera parte que un <canvas>. */
-    async lamina(b, { vez, W, H, trozos }) {
-      const n = document.createElement('div'), partes = trozos.map(({ x, y, w, h, imagen }) => { const i = new Image(); i.alt = ''; i.style.cssText = `left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`; i.src = URL.createObjectURL(imagen); return i; });
-      try { await Promise.all(partes.map(i => i.decode())); } catch { if (b.armado === vez) rendirse(b); return; } finally { partes.forEach(i => URL.revokeObjectURL(i.src)); }
-      if (b.armado !== vez) return;
-      for (const a of b.lienzo.attributes) n.setAttribute(a.name, a.value);
-      n.append(...partes); cambiar(b, n); observar(n); void n.offsetWidth; b.lista = true; n.classList.add('nube--lista');
+    async lamina(b, m) {
+      let n; try { n = await juntar(b, m); } catch { if (b.armado === m.vez) rendirse(b); return; }
+      if (b.armado !== m.vez) return;
+      cambiar(b, n); observar(n); if (!document.prerendering) void n.offsetWidth; b.lista = true; n.classList.add('nube--lista'); relevar(b);
     },
     falla(b, { vez }) { if (!vez || vez === b.armado) rendirse(b); },
     perdida(b) { desarmar(b); if (b.visible) armar(b); },                 // el sistema reinició la placa: se empieza de nuevo
@@ -343,6 +360,7 @@ void main() {
       if (resuelto) return; resuelto = true; clearTimeout(apuro);
       aparte = enHilo && r !== 'no'; if (r === 'no') { cerrar(); const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); r = gl ? 'placa' : 'procesador'; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); probando = abrirPintor(false, oir); }
       const floja = leer() === 'floja' && r === 'placa'; laminas = r !== 'placa' || floja; guardar(r !== 'placa' ? 'no' : floja ? 'floja' : 'si');
+      if (!laminas) bancos.forEach(desarmar);                              // lo que se adelantó creyendo que no había placa
       raiz.classList.toggle('llana', r !== 'placa'); raiz.classList.add('placa-lista'); dispatchEvent(new Event('placa'));
       decir = probando; decir({ que: 'cambio', alba: luzAlba, anda: viva, pausa: document.hidden, prisa });
       amanecer(); mirar();
@@ -353,7 +371,33 @@ void main() {
   const terminar = () => {
     bancos.forEach(desarmar); for (const o of [cerca, lejos, ver, tamano]) o.disconnect(); cerrar(); decir = null;
   };
-  requestAnimationFrame(() => requestAnimationFrame(empezar));
+  /* Si las nubes ya estaban pintadas al llegar, el pintor espera a que termine el paso de una página a otra: despertar a la placa en el medio lo cortaría */
+  let paso = null; addEventListener('pagereveal', e => { paso = e.viewTransition; });
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (paso && bancos.some(b => b.quieta || b.lista)) paso.finished.then(empezar, empezar); else empezar(); }));
+
+  /* ---------- La página que se prepara antes del clic ----------
+     El navegador la arma sin mostrarla y, hasta que se la ve, sin otros hilos (partes.js). Las nubes que van a estar a la vista al llegar las pinta
+     igual este, que todavía no frena a nadie: sin placa, la lámina definitiva; con placa, una imagen quieta del instante en que arranca la que se
+     mueve, que después ocupa su lugar. */
+  const adelantar = () => {
+    const sabe = leer(), p = global.devicePixelRatio || 1; if (!sabe || !document.prerendering || location.protocol === 'file:') return;
+    laminas = sabe !== 'si';
+    const pintar = abrirPintor(false, async m => {
+      const b = bancos.find(x => x.id === m.id); if (!b || b.armado !== m.vez) return;
+      if (m.que !== 'lamina') return desarmar(b);
+      if (laminas) return AVISOS.lamina(b, m);
+      let n = null; try { n = await juntar(b, m); } catch { /* queda para cuando se la vea */ }
+      if (b.armado !== m.vez) return;
+      if (n) { n.classList.add('nube--lista'); b.quieta = n; } desarmar(b); if (n) b.lienzo.before(n);
+    });
+    for (const b of bancos) {
+      const lugar = () => b.lienzo.getBoundingClientRect(), { top, bottom } = lugar(); if (bottom <= 0 || top >= innerHeight) continue;
+      b.lienzo.classList.toggle('nube--lamina', laminas); const r = lugar();
+      b.justo = p <= 2 ? [Math.round(r.right * p) - Math.round(r.left * p), Math.round(r.bottom * p) - Math.round(r.top * p)] : null;
+      b.m = medir(b); if (b.m) encargar(b, pintar);
+    }
+  };
+  if (document.prerendering) document.fonts.ready.then(adelantar);
 
   /* La luz sigue al mouse, y las láminas avanzan de a un punto entero de la pantalla: nítidas y casi gratis (en una fracción, sin placa, cuestan el triple) */
   let mouse = null, ultimo = 0;

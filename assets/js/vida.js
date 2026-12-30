@@ -87,7 +87,7 @@
     const en = a.hash ? document.getElementById(a.hash.slice(1)) : null, menu = a.closest('dialog[open]'); if (a.hash && !en) return;
     e.preventDefault(); if (menu) menu.close();
     const y = scrollY; if (a.hash && a.hash === location.hash) location.replace(a.hash); else if (a.hash) location.hash = a.hash; else if (location.hash) history.pushState(null, '', location.pathname + location.search);
-    posar(y); llevar(en, !e.detail);                                                       // con el teclado, sin viaje
+    posar(y); llevar(en, !e.detail || e.pointerType === '');                               // con el teclado, sin viaje
   });
 
   /* ---------- Escenas ----------

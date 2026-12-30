@@ -223,7 +223,7 @@ main { overflow-x: clip; }
 .cabecera__lado::after { background: linear-gradient(270deg, rgb(201 168 106 / .2), var(--oro)); }
 .cabecera--baja .cabecera__nav::after, .cabecera--baja .cabecera__lado::after { opacity: 0; }
 .cabecera--oculta { transform: translateY(-104%); }
-.cabecera:focus-within { transform: none; }
+.cabecera:has(:focus-visible) { transform: none; }
 
 .cabecera__nav ul { display: flex; gap: clamp(1.1rem, 2.2vw, 2rem); }
 .cabecera a:not(.boton):not(.marca) { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--blanco); text-decoration: none; }
@@ -793,7 +793,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .plan__anios > * { width: min(100%, 34.5rem, 48vw); margin-left: auto; }
 .anio { display: grid; align-content: center; justify-items: start; min-height: min(78svh, 46rem); }
 .anio > * + * { margin-top: 1.05rem; }
-.anio h3 { font-size: clamp(2.25rem, 1.6rem + 1.5vw, 3.15rem); font-weight: 500; line-height: .98; letter-spacing: -.014em; }
+.anio h3 { font-size: clamp(2rem, 1.45rem + 1.15vw, 2.6rem); font-weight: 500; line-height: .98; letter-spacing: -.014em; }
 .anio > .cuando { margin-top: .5rem; font: italic 500 var(--t-frase)/1.2 var(--titulo); }
 .anio__emblema { display: none; }
 
@@ -855,7 +855,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 @media (hover: hover) and (pointer: fine) { .indice a:hover { color: var(--blanco); background-size: 100% 1px; } }
 
 .sesion { position: relative; scroll-margin-top: 0; }
-.sesion h3 { font-size: clamp(2.35rem, 1.65rem + 1.7vw, 3.25rem); font-weight: 500; line-height: .98; letter-spacing: -.014em; }
+.sesion h3 { font-size: clamp(2rem, 1.45rem + 1.15vw, 2.6rem); font-weight: 500; line-height: .98; letter-spacing: -.014em; }
 .sesion .guia { margin-top: 1.15rem; }
 .sesion .puntos { margin-top: 1.4rem; color: var(--texto-suave); }
 .sesion .acciones { margin-top: 1.9rem; }
@@ -876,8 +876,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 
 /* Revolución Solar y Pack Lunas: medio sol grabado y media luna de verdad, sobre un mismo eje */
 .diptico { position: relative; display: grid; align-items: center; min-height: clamp(50rem, 68vw, 66rem); }
-.diptico > .contenedor { display: grid; grid-template-columns: repeat(2, min(23vw, 23.5rem)); justify-content: space-between; align-items: center; width: min(100% - 2 * var(--margen), 104rem); }
-.diptico .sesion h3 { font-size: clamp(2.35rem, 1.45rem + 1.3vw, 2.9rem); }
+.diptico > .contenedor { display: grid; grid-template-columns: repeat(2, min(23vw, 23.5rem)); justify-content: space-between; align-items: start; width: min(100% - 2 * var(--margen), 104rem); }
 .diptico .boton { padding-inline: clamp(1rem, 1.8vw, 1.6rem); gap: .55rem; font-size: 1rem; white-space: nowrap; }
 .astros { --D: min(47.5vw, 54rem); position: absolute; z-index: -1; left: 50%; top: 50%; width: var(--D); height: var(--D); margin: calc(var(--D) / -2) 0 0 calc(var(--D) / -2); }
 .astros__mitad { position: absolute; top: 0; bottom: 0; width: 50%; overflow: clip; -webkit-mask: radial-gradient(circle calc(var(--D) / 2) at var(--eje) 50%, #000 58%, transparent 98%); mask: radial-gradient(circle calc(var(--D) / 2) at var(--eje) 50%, #000 58%, transparent 98%); }
@@ -1033,7 +1032,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 
 .taller { position: relative; padding-block: clamp(3rem, 6.4vw, 6.5rem) clamp(4rem, 8vw, 8rem); overflow-x: clip; }
 .taller + .taller { border-top: 1px solid rgb(201 168 106 / .3); }
-.taller__dibujo { --D: clamp(30rem, 47vw, 47rem); position: absolute; z-index: -1; left: calc(max(64%, 50% + 9rem)); top: clamp(1.5rem, 3vw, 3rem); width: var(--D); height: var(--D); }
+.taller__dibujo { --D: clamp(30rem, 47vw, 44rem); position: absolute; z-index: -1; left: calc(max(64%, 50% + 9rem)); top: clamp(1.5rem, 3vw, 3rem); width: var(--D); height: var(--D); }
 .taller__dibujo::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(closest-side, rgb(74 82 164 / .5), rgb(44 50 112 / .24) 56%, transparent); }
 .taller__dibujo .emblema { --lado: 100%; position: relative; filter: drop-shadow(0 0 14px rgb(214 190 132 / .2)); }
 .taller__dibujo .l { stroke-width: .26; }
@@ -1283,31 +1282,31 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 @view-transition { navigation: auto; }
 .paso .cabecera { view-transition-name: cabecera; }
 .paso :is(.portada__rueda, .entrada__rueda, .natal__rueda) { view-transition-name: rueda; }
-.paso :is(.portada__lejos, .entrada__nubes) { view-transition-name: nubes; }
+.paso :is(.portada__lejos, .entrada__nubes).nube--lista { view-transition-name: nubes; }
 .paso :is(.portada__centro, .entrada__texto, .natal__centro) { view-transition-name: texto; }
 .paso :is(.mesa, .natal__datos) { view-transition-name: panel; }
 .paso .cabecera:not(.cabecera--espera) .marca, .paso .cabecera--espera ~ main .insignia { view-transition-name: marca; }
 
-::view-transition { background: #0b1230; }
+::view-transition { background: #0b1230; pointer-events: none; }   /* se puede tocar la página nueva sin esperar a que termine */
 ::view-transition-group(rueda) { z-index: 1; }
-::view-transition-group(nubes) { z-index: 2; animation: none; }
+::view-transition-group(nubes) { z-index: 2; animation-duration: 420ms; }
 ::view-transition-group(texto), ::view-transition-group(panel) { z-index: 3; animation: none; }
 ::view-transition-group(cabecera) { z-index: 4; animation-duration: 260ms; }
 ::view-transition-group(marca) { z-index: 5; }
-::view-transition-group(rueda), ::view-transition-group(marca) { animation-duration: 640ms; animation-timing-function: var(--vaiven); }
+::view-transition-group(rueda), ::view-transition-group(marca) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.4, .1, .1, 1); }
 
-::view-transition-old(root) { animation: 170ms cubic-bezier(.23, 1, .32, 1) both se-va; }
-::view-transition-new(root) { animation: 320ms ease 60ms both llega; }
+/* La nueva aparece encima de la que estaba, que no se apaga: el cielo es el mismo, y así no parpadea */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: 280ms cubic-bezier(.25, .6, .3, 1) both llega; }
 ::view-transition-old(rueda), ::view-transition-new(rueda) { animation-duration: 420ms; }
-::view-transition-old(nubes) { animation: 180ms ease both se-va; }
 ::view-transition-old(texto), ::view-transition-old(panel) { display: none; }
 ::view-transition-old(texto):only-child, ::view-transition-old(panel):only-child { display: block; animation: 140ms ease both se-va; }
-::view-transition-new(texto), ::view-transition-new(panel) { animation: 360ms ease 140ms both llega; }
+::view-transition-new(texto), ::view-transition-new(panel) { animation: 300ms ease 70ms both llega; }
 
 /* El logo: siempre se ve la versión grande, que es la nítida, y al final toma la otra */
 ::view-transition-old(marca), ::view-transition-new(marca) { height: 100%; mix-blend-mode: normal; }
-::view-transition-old(marca) { animation: 640ms linear both se-va-tarde; }
-::view-transition-new(marca) { animation: 640ms linear both llega-tarde; }
+::view-transition-old(marca) { animation: 560ms linear both se-va-tarde; }
+::view-transition-new(marca) { animation: 560ms linear both llega-tarde; }
 :root:has(.cabecera--espera)::view-transition-old(marca) { animation: 90ms linear both se-va; }
 :root:has(.cabecera--espera)::view-transition-new(marca) { animation: none; }
 @keyframes se-va { to { opacity: 0; } }
