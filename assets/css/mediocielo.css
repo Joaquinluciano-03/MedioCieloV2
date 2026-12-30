@@ -565,7 +565,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .hoy__luna { --L: clamp(32rem, 56vw, 56rem); position: absolute; z-index: -2; left: calc(27% - var(--L) / 2); top: 50%; width: var(--L); height: var(--L); margin-top: calc(var(--L) * -.5); transform: translateY(calc((.5 - var(--p, .5)) * 9%)); }
 .hoy__luna::before { content: ""; position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 220 250 / .3), rgb(150 160 224 / .13) 56%, transparent); }
 .hoy__luna :is(canvas, img) { position: relative; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000 60%, transparent 88%); mask: linear-gradient(#000 60%, transparent 88%); }
-.hoy__velo { left: 0; top: 17%; --ancho-nube: 64%; height: 44%; --alfa: .42; --zoom: 1.25; --foco: .2; --desde: .2; --brillo: 1.05; --b-arriba: .2; --b-abajo: .3; --b-derecha: .3; --b-izquierda: .12; --luz-x: .5; --luz-y: .5; --alcance: .4; --corre: 5; --viento: .03; }
+.hoy__velo { left: 0; top: 17%; --ancho-nube: 64%; height: 44%; --alfa: .42; --zoom: 1.25; --foco: .2; --desde: .2; --brillo: .8; --b-arriba: .2; --b-abajo: .3; --b-derecha: .3; --b-izquierda: .12; --luz-x: .5; --luz-y: .5; --alcance: .4; --corre: 5; --viento: .03; }
 .hoy__banco { left: 0; bottom: -5rem; height: 56%; --foco: .5; --desde: .36; --zoom: 1; --b-arriba: .55; --b-abajo: .62; --b-derecha: .76; --luz-x: .27; --luz-y: -.1; --alcance: .34; --corre: 1.6; }
 .hoy__texto { position: relative; width: min(35rem, 43%); margin-left: auto; }
 .hoy__texto h2 + p { margin-top: 1.25rem; }

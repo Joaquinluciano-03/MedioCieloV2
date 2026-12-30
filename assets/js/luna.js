@@ -34,7 +34,7 @@
     const c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = c.height = n;
     const d = x.createImageData(n, n), m = n / 2, R = m - 0.5, sx = -Math.sin(fase * RAD), sz = -Math.cos(fase * RAD);
-    const w = 0.012;            // penumbra: seno de la altura del Sol a la que la luz ya es plena
+    const w = 0.03;            // penumbra: seno de la altura del Sol a la que la luz ya es plena
     const q = n < 300 ? 3 : 1;  // de chica, un creciente fino mide menos de un píxel y saldría punteado
     for (let j = 0, i = 3; j < n; j++) for (let k = 0; k < n; k++, i += 4) {
       let suma = 0;
@@ -45,9 +45,9 @@
         const sol = s > w ? s : s > -w ? (s + w) ** 2 / (4 * w) : 0;
         // Lommel-Seeliger, la ley del suelo lunar: llena se ve pareja hasta el borde, no como una pelota
         const b = 2 * sol / (sol + z) * (1 - 0.2 * (1 - z) ** 3);
-        suma += Math.min(1, 2 * b / (b + 1));
+        suma += Math.min(1, b);
       }
-      d.data[i] = 255 * Math.sqrt(suma) / q;
+      d.data[i] = 255 * suma / (q * q); d.data[i - 1] = d.data[i - 2] = d.data[i - 3] = 255;
     }
     x.putImageData(d, 0, 0);
     return c;
@@ -75,12 +75,17 @@
       x.globalCompositeOperation = modo; x.imageSmoothingQuality = 'high'; x.fillStyle = color || '#f4ecd8';
       if (color || !l.foto) x.fillRect(-m, -m, n, n); else x.drawImage(l.foto, -a, -a, 2 * a, 2 * a);
     };
-    const dia = document.createElement('canvas'), y = dia.getContext('2d'), x = lienzo.getContext('2d');
-    dia.width = dia.height = n; y.imageSmoothingQuality = 'high'; y.drawImage(luz(Math.min(n, 480), l.fase), 0, 0, n, n);   // la luz es suave: se calcula chica y se agranda
-    y.translate(m, m); x.translate((w - n >> 1) + m, (h - n >> 1) + m);
-    pasar(y, 'source-in');
-    pasar(x, 'source-over'); pasar(x, 'multiply', TIERRA); pasar(x, 'lighter', l.noche);
-    x.globalCompositeOperation = 'source-over'; x.drawImage(dia, -m, -m);
+    const hoja = n => { const y = document.createElement('canvas').getContext('2d'); y.canvas.width = y.canvas.height = n; return y; };
+    const mapa = luz(Math.min(n, 480), l.fase), sol = hoja(mapa.width), dia = hoja(n), x = lienzo.getContext('2d');   // la luz es suave: se calcula chica y se agranda
+    dia.translate(m, m); x.translate((w - n >> 1) + m, (h - n >> 1) + m);
+    // de noche: la foto apenas alumbrada por la Tierra, sobre el color del cielo
+    pasar(dia, 'source-over'); x.drawImage(dia.canvas, -m, -m); pasar(x, 'multiply', TIERRA); pasar(x, 'lighter', l.noche);
+    // de día: la luz «quema» la foto. Contra la sombra solo siguen encendidas las zonas claras del suelo; sin eso, el borde parece un corte
+    sol.fillRect(0, 0, mapa.width, mapa.width); sol.drawImage(mapa, 0, 0); sol.drawImage(mapa, 0, 0);
+    dia.imageSmoothingQuality = 'low';
+    dia.globalCompositeOperation = 'color-burn'; dia.drawImage(sol.canvas, -m, -m, n, n);
+    dia.globalCompositeOperation = 'destination-in'; dia.drawImage(mapa, -m, -m, n, n);
+    x.globalCompositeOperation = 'lighten'; x.drawImage(dia.canvas, -m, -m);
     x.globalCompositeOperation = 'destination-in'; x.fillStyle = TIERRA; x.arc(0, 0, R, 0, 7); x.fill();
   }
 
@@ -89,7 +94,7 @@
    * noche: el color del cielo justo detrás; la cara oscura lo tapa, con sus estrellas.
    * La promesa da true si usó la foto y false si quedó el disco liso.
    */
-  async function pintar(lienzo, fase, { noche = '#10173b', imagen = FOTO } = {}) {
+  async function pintar(lienzo, fase, { noche = '#0a0f2a', imagen = FOTO } = {}) {
     if (!Number.isFinite(fase)) throw new RangeError('fase: ' + fase);
     let l = lunas.get(lienzo);
     if (!l) {
