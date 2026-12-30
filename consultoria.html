@@ -26,14 +26,9 @@
   <script>
     (function (r) {
       /* «Menos movimiento»: en un teléfono o una Mac se elige a propósito, y la página lo respeta. En Windows lo apaga también
-         cualquier ajuste de rendimiento, así que no alcanza para saberlo. La última palabra la tiene el botón del pie */
-      var calma = null, menos = matchMedia('(prefers-reduced-motion: reduce)').matches && !/Windows/.test(navigator.userAgent);
-      try {
-        calma = localStorage.getItem('calma');
-        if (localStorage.getItem('placa') === 'no') r.classList.add('llana');   /* sin placa de video: nubes.js lo averigua en cada visita */
-      } catch (e) { /* sin permiso para leer: vale lo del sistema */ }
-      if (menos) r.classList.add('menos');
-      if (calma ? calma === '0' : !menos) r.classList.add('viva');
+         cualquier ajuste de rendimiento, así que no alcanza para saberlo */
+      r.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches && !/Windows/.test(navigator.userAgent) ? 'menos' : 'viva');
+      try { if (localStorage.getItem('placa') === 'no') r.classList.add('llana'); } catch (e) { /* sin permiso para leer */ }   /* sin placa de video: nubes.js lo averigua en cada visita */
       /* La rueda nace ya en hora: el Ascendente de este momento en Buenos Aires (rueda.js lo afina) */
       var g = Math.PI / 180, t = (280.46061837 + 360.98564736629 * (Date.now() / 864e5 - 10957.5) - 58.3816) * g, i = 23.437 * g;
       r.style.setProperty('--giro', Math.atan2(Math.cos(t), -(Math.sin(t) * Math.cos(i) + Math.tan(-34.6037 * g) * Math.sin(i))) / g + 'deg');
@@ -422,10 +417,7 @@
           <li><a href="index.html#newsletter">Newsletter</a></li>
         </ul>
       </nav>
-      <div class="pie__legal">
-        <p>© 2026 MedioCielo Astrología</p>
-        <button type="button" aria-pressed="false" data-calma hidden>Detener el movimiento</button>
-      </div>
+      <p class="pie__legal">© 2026 MedioCielo Astrología</p>
     </div>
   </footer>
 

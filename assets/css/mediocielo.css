@@ -689,12 +689,10 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .pie__marca p { margin-top: .6rem; color: var(--marfil); font: italic 500 1.2rem/1.25 var(--titulo); }
 .pie__nav { grid-column: 1 / -1; padding-top: 1.1rem; border-top: 1px solid rgb(201 168 106 / .28); }
 .pie__nav ul { display: flex; flex-wrap: wrap; gap: 0 clamp(1.25rem, 3vw, 2.5rem); }
-.pie li a, .pie__legal button { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--texto-suave); text-decoration: none; overflow-wrap: anywhere; }
-.pie__legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 2rem; margin-top: calc(clamp(2.25rem, 4vw, 3.5rem) * -.8); color: var(--texto-suave); font-size: var(--t-chico); }
-.pie__legal button { padding: 0; border: 0; background: none; font-size: var(--t-chico); text-decoration: underline; text-decoration-color: var(--oro); text-decoration-thickness: 1px; text-underline-offset: .3em; }
-.pie__legal button[hidden] { display: none; }
+.pie li a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--texto-suave); text-decoration: none; overflow-wrap: anywhere; }
+.pie__legal { grid-column: 1 / -1; margin-top: calc(clamp(2.25rem, 4vw, 3.5rem) * -.8); padding-block: .6rem; color: var(--texto-suave); font-size: var(--t-chico); }
 @media (hover: hover) and (pointer: fine) {
-  .pie li a:hover, .pie__legal button:hover { color: var(--blanco); text-decoration: underline; text-decoration-color: var(--oro); text-decoration-thickness: 1px; text-underline-offset: .3em; }
+  .pie li a:hover { color: var(--blanco); text-decoration: underline; text-decoration-color: var(--oro); text-decoration-thickness: 1px; text-underline-offset: .3em; }
   .pie__telefono:hover { background-size: 100% 1px; }
 }
 @media (max-width: 52rem) {
@@ -1223,8 +1221,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 }
 
 /* ---------- Movimiento ----------
-   Todo depende de html.viva (script de la cabeza): sin JavaScript, con «menos movimiento» o con el movimiento detenido,
-   cada cosa está ya en su lugar. */
+   Todo depende de html.viva (script de la cabeza): sin JavaScript o con «menos movimiento», cada cosa está ya en su lugar. */
 
 .cielo__giro { inset: -180px; will-change: transform; }
 .viva :is(.cielo__alba, .cenit__haz) { will-change: opacity; }   /* cambian en cada cuadro al bajar: en su capa, el cielo no se vuelve a pintar */
@@ -1320,9 +1317,9 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 
 /* ---------- Menos movimiento, no menos información ---------- */
 
-/* .menos: el sistema lo pide y la página lo respeta (script de la cabeza), salvo que se la ponga en movimiento con el botón del pie */
-.menos:not(.viva) *, .menos:not(.viva) *::before, .menos:not(.viva) *::after { animation: none !important; transition: none !important; }   /* apagadas del todo: con una duración mínima, al girar el teléfono los márgenes quedan con la medida anterior */
-.menos:not(.viva) .boton::after, .menos:not(.viva) .trae__escena > div { transition: opacity 160ms ease !important; }
+/* .menos: el sistema lo pide y la página lo respeta (script de la cabeza) */
+.menos *, .menos *::before, .menos *::after { animation: none !important; transition: none !important; }   /* apagadas del todo: con una duración mínima, al girar el teléfono los márgenes quedan con la medida anterior */
+.menos .boton::after, .menos .trae__escena > div { transition: opacity 160ms ease !important; }
 @media (prefers-reduced-motion: reduce) and (scripting: none) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Alto contraste del sistema: sin adornos, con bordes simples ---------- */
@@ -1368,7 +1365,6 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
   .partida__datos li { padding-inline: 0; }
   .partida__datos span { margin-inline: 0; }
   .baraja { padding-top: 1.25rem; }
-  [data-calma] { display: none !important; }
   .marco, .boton, .papel { border: 1px solid #999; }
   .taller[hidden] { display: block !important; }
   .momento::details-content { height: auto !important; opacity: 1 !important; content-visibility: visible !important; }

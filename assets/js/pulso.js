@@ -2,7 +2,7 @@
  * pulso.js · lo que se mueve solo: las estrellas que titilan y un único reloj, lento a propósito.
  *
  * Doce veces por segundo alcanza para que una estrella parpadee, y entre una vez y otra el navegador descansa. Se
- * detiene con la pestaña escondida, con «Detener el movimiento» y con «menos movimiento» en el sistema.
+ * detiene con la pestaña escondida y con «menos movimiento» en el sistema.
  *
  * Las estrellas son las que esta noche se ven a simple vista sobre Buenos Aires (firmamento.js dice dónde están).
  * Cada una espera, destella y vuelve a su brillo, a su propio ritmo. En cada pulso solo cambian las que están
@@ -11,23 +11,21 @@
 (global => {
   'use strict';
 
-  const raiz = document.documentElement, PASO = 84;
+  const viva = document.documentElement.classList.contains('viva'), PASO = 84;
   const azar = (a, b) => a + Math.random() * (b - a);
-  const seMueve = () => raiz.classList.contains('viva'), oyentes = [];
-  let turno = 0, antes = 0;
+  const oyentes = []; let turno = 0, antes = 0;
 
   /* ---------- El reloj ---------- */
 
   const latir = () => {
     turno = 0;
-    const ahora = performance.now(), viva = seMueve(), dt = Math.min(0.3, (ahora - (antes || ahora - PASO)) / 1000); antes = ahora;
-    for (const f of oyentes) f(ahora / 1000, dt, viva);
+    const ahora = performance.now(), dt = Math.min(0.3, (ahora - (antes || ahora - PASO)) / 1000); antes = ahora;
+    for (const f of oyentes) f(ahora / 1000, dt);
     if (viva) pedir(PASO); else antes = 0;
   };
   const pedir = (espera = 0) => { if (!turno && !document.hidden) turno = setTimeout(latir, espera); };
   document.addEventListener('visibilitychange', () => { clearTimeout(turno); turno = antes = 0; pedir(); });
-  addEventListener('scroll', () => { if (!seMueve()) pedir(PASO); }, { passive: true });        // quietas, igual se apagan detrás del texto
-  new MutationObserver(() => pedir()).observe(raiz, { attributeFilter: ['class'] });
+  if (!viva) addEventListener('scroll', () => pedir(PASO), { passive: true });                  // quietas, igual se apagan detrás del texto
 
   /* ---------- Los textos a la vista ---------- */
 
@@ -67,7 +65,7 @@
     caja.append(hoja); pedir();
   };
 
-  oyentes.push((t, dt, viva) => {
+  oyentes.push((t, dt) => {
     if (!caja) return;
     const g = (parseFloat(caja.style.transform.slice(7)) || 0) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), cx = ancho / 2, cy = alto / 2, letras = [];
     for (const [e, sale] of textos) { const r = e.getBoundingClientRect(); if (!r.width) continue; const d = sale || alcance(e, r); if (!sale) textos.set(e, d); letras.push([r.left + d[0] - 16, r.top + d[1] - 12, r.right + d[2] + 16, r.bottom + d[3] + 12]); }
@@ -112,6 +110,6 @@
     lienzo.after(i); lienzo.style.display = 'none';
   };
 
-  /** sumar(f): f(segundos, desde el pulso anterior, si hay movimiento) corre en cada pulso. estrellas(caja, lista, sobra): las de esta noche. brillo: 0 las apaga. */
+  /** sumar(f): f(segundos, desde el pulso anterior) corre en cada pulso. estrellas(caja, lista, sobra): las de esta noche. brillo: 0 las apaga. */
   global.Pulso = { brillo: 1, sumar: f => { oyentes.push(f); pedir(); }, estrellas: poner, pedir, bmp, cuajar };
 })(globalThis);

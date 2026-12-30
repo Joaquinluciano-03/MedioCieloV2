@@ -4,7 +4,7 @@
  * Una noche que pasa: bajar la página es avanzar en el tiempo, de la noche cerrada al alba. El cielo va lento y
  * nunca llega; los instrumentos (rueda, arco, láminas, logo) van hasta su lugar exacto y se quedan. El texto no
  * se mueve. Cada escena recibe un número, --p, de 0 a 1, y el dibujo de cada una está en el CSS.
- * Sin html.viva (con «menos movimiento» en el sistema, o con el botón del pie) todo aparece ya en su lugar.
+ * Sin html.viva (con «menos movimiento» en el sistema) todo aparece ya en su lugar.
  */
 (global => {
   'use strict';
@@ -13,7 +13,7 @@
   const raiz = document.documentElement;
   const entre = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mezcla = (a, b, k) => a + (b - a) * k;
   const aparte = f => { try { return f(); } catch (e) { console.error(e); } };
-  let viva = raiz.classList.contains('viva'); const llana = () => raiz.classList.contains('llana');   // llana: sin placa de video (nubes.js)
+  const viva = raiz.classList.contains('viva'), llana = () => raiz.classList.contains('llana');   // llana: sin placa de video (nubes.js)
 
   /* ---------- Un solo cuadro para todo lo que sigue al scroll y al puntero ----------
      Primero se mide todo y después se mueve todo: intercalado, el navegador recalcula la página varias veces por cuadro. */
@@ -43,7 +43,7 @@
   /** Si a la página la corrió otra cosa: de a poco, es el contenido que se acomoda (una frase que se cierra) y el envión sigue desde ahí; de golpe, manda lo otro. */
   const conciliar = () => { const s = envion, d = s ? scrollY - s.puesta : 0; if (Math.abs(d) < 2) return; if (Math.abs(d) > innerHeight * 0.2) return soltar(); s.y += d; s.meta += d; s.puesta += d; };
   function correrse(dt) {
-    if (!viva) soltar(); conciliar();
+    conciliar();
     const s = envion; if (!s) return false;
     if (s.en) s.meta = entre(s.en.getBoundingClientRect().top + scrollY - s.aire, 0, tope());                 // el destino puede acomodarse mientras se llega
     const x = s.y - s.meta, k = Math.max(s.prisa, Math.min(16, 640 / Math.abs(x))), c = s.v + k * x, e = Math.exp(-k * dt), punto = devicePixelRatio || 1;   // un resorte sin rebote, que en los últimos puntos no se demora
@@ -52,12 +52,12 @@
     posar(fin ? s.meta : Math.round(s.y * punto) / punto); s.puesta = scrollY; if (fin) soltar();
     return !fin;
   }
-  if (!/^(Mac|iP)/.test(navigator.platform)) addEventListener('wheel', e => {               // en una Mac la ruedita ya viene suave
+  if (viva && !/^(Mac|iP)/.test(navigator.platform)) addEventListener('wheel', e => {               // en una Mac la ruedita ya viene suave
     if (e.deltaMode || !e.deltaY) return;                                                  // y Firefox trae la suya
     const d = e.deltaY, largo = Math.abs(d), w = Math.abs(e.wheelDeltaY || 0);
     if (e.timeStamp - rodo > 250) saltos = w > 0 && w % 120 === 0 && largo > 12 && w !== largo && w !== largo * 3;   // un mouse manda saltos enteros; el panel táctil, de a poquito
     rodo = e.timeStamp;
-    if (!viva || !saltos || !e.cancelable || e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || (global.visualViewport && visualViewport.scale > 1.01) || (e.target.closest && e.target.closest('dialog, .lugares'))) return;
+    if (!saltos || !e.cancelable || e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || (global.visualViewport && visualViewport.scale > 1.01) || (e.target.closest && e.target.closest('dialog, .lugares'))) return;
     e.preventDefault(); conciliar();
     const y = envion ? envion.y : scrollY, suma = envion && !envion.en && (envion.meta - y) * d > 0;          // girar para el otro lado manda enseguida
     envion = { y, v: envion ? envion.v : 0, meta: entre((suma ? envion.meta : y) + d, 0, tope()), prisa: RUEDITA, puesta: scrollY };
@@ -192,11 +192,11 @@
 
   aparte(() => {
     const logo = $('[data-insignia]'), brillo = $('.insignia__brillo');
-    if (!brillo || !brillo.animate) return;
+    if (!viva || !brillo || !brillo.animate) return;
     let visible = false, luz = null; new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(logo);
     addEventListener('scroll', () => { if (luz && luz.playState === 'running') luz.updatePlaybackRate(5); }, { passive: true });     // al bajar, termina enseguida: el logo ya está en viaje
     const pasar = () => {
-      if (viva && visible && !document.hidden && Y < 24) luz = brillo.animate([{ visibility: 'visible', transform: 'translateX(-90px) skewX(-18deg)' }, { visibility: 'visible', transform: 'translateX(560px) skewX(-18deg)' }], { duration: 1650, easing: 'cubic-bezier(.45, 0, .2, 1)' });
+      if (visible && !document.hidden && Y < 24) luz = brillo.animate([{ visibility: 'visible', transform: 'translateX(-90px) skewX(-18deg)' }, { visibility: 'visible', transform: 'translateX(560px) skewX(-18deg)' }], { duration: 1650, easing: 'cubic-bezier(.45, 0, .2, 1)' });
       setTimeout(pasar, 7500);
     };
     setTimeout(pasar, 1500);
@@ -206,9 +206,9 @@
 
   aparte(() => {
     const rueda = $('[data-rueda]');
-    if (!rueda) return;
+    if (!viva || !rueda) return;
     const conMouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (viva && !llana() && rueda.animate) {
+    if (!llana() && rueda.animate) {
       const curva = 'cubic-bezier(.23, 1, .32, 1)', capas = conMouse ? $$('.rueda__capa', rueda) : [rueda];
       const giros = capas.map((c, i) => { const t = getComputedStyle(c).transform, base = t === 'none' ? '' : t; return c.animate([{ transform: `${base} rotate(-15deg)` }, { transform: `${base} rotate(0deg)` }], { duration: 1500 + i * 180, easing: curva }); });
       addEventListener('placa', () => { if (llana()) giros.forEach(g => g.cancel()); }, { once: true });
@@ -216,9 +216,9 @@
     if (!conMouse) return;
     let meta = [0, 0], v = [0, 0], x = [0, 0], visible = true;                          // resorte: rigidez 60, amortiguación 14
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(rueda);
-    addEventListener('pointermove', e => { if (!viva || !visible || llana()) return; meta = [(e.clientX / innerWidth - 0.5) * 7, (0.5 - e.clientY / innerHeight) * 5]; pedir(); }, { passive: true });
+    addEventListener('pointermove', e => { if (!visible || llana()) return; meta = [(e.clientX / innerWidth - 0.5) * 7, (0.5 - e.clientY / innerHeight) * 5]; pedir(); }, { passive: true });
     tareas.push(dt => {
-      if (!viva || llana()) { if (x[0] || x[1]) { x = [0, 0]; rueda.style.transform = ''; } return false; }
+      if (llana()) { if (x[0] || x[1]) { x = [0, 0]; rueda.style.transform = ''; } return false; }
       if (!visible) return false;
       let quieta = true; dt = Math.min(dt, 0.05);
       x = x.map((p, i) => { v[i] += ((meta[i] - p) * 60 - v[i] * 14) * dt; const s = p + v[i] * dt; if (Math.abs(meta[i] - s) > 0.004 || Math.abs(v[i]) > 0.01) quieta = false; return s; });
@@ -248,11 +248,11 @@
   /* ---------- Cada tanto, una estrella fugaz ---------- */
 
   aparte(() => {
-    if (!cielo || !cielo.animate) return;
+    if (!viva || !cielo || !cielo.animate) return;
     const e = document.createElement('i'), azar = (a, b) => a + Math.random() * (b - a);
     e.className = 'cielo__fugaz'; cielo.append(e);
     const pasar = () => {
-      if (viva && !document.hidden && dia < 0.2) {
+      if (!document.hidden && dia < 0.2) {
         const der = Math.random() < 0.5, giro = der ? azar(142, 160) : azar(20, 38), largo = azar(240, 460), desde = `translate(${(innerWidth * (der ? azar(0.6, 0.95) : azar(0.02, 0.35))).toFixed(0)}px, ${(innerHeight * azar(0.05, 0.34)).toFixed(0)}px) rotate(${giro.toFixed(1)}deg)`;
         e.animate([{ opacity: 0, transform: `${desde} scaleX(.1)` }, { opacity: 0.9, transform: `${desde} translateX(${(largo * 0.45).toFixed(0)}px) scaleX(1)`, offset: 0.4 }, { opacity: 0, transform: `${desde} translateX(${largo.toFixed(0)}px) scaleX(.55)` }], { duration: azar(620, 900), easing: 'linear' });
       }
@@ -279,29 +279,6 @@
     const acomodar = () => { if (!fila.matches) return; const c = mano.getBoundingClientRect().left + mano.clientWidth / 2; hojas.map(h => { const r = h.getBoundingClientRect(); return entre((r.left + r.width / 2 - c) / r.width, -1.4, 1.4); }).forEach((l, i) => hojas[i].style.setProperty('--lugar', l.toFixed(3))); };
     let espera = 0; mano.addEventListener('scroll', () => { espera = espera || requestAnimationFrame(() => { espera = 0; acomodar(); }); }, { passive: true });
     addEventListener('resize', acomodar, { passive: true }); acomodar();
-  });
-
-  /* ---------- Detener el movimiento ---------- */
-
-  aparte(() => {
-    const b = $('[data-calma]');
-    if (!b) return;
-    const poner = calma => {
-      /* Quieto, el arco del día no necesita recorrido: la página se acorta, y lo que se estaba mirando sigue en su lugar */
-      const boton = b.getBoundingClientRect(), medio = innerHeight / 2, centro = document.elementFromPoint(innerWidth / 2, medio), alto = raiz.scrollHeight;
-      const ancla = boton.top >= 0 && boton.top < innerHeight ? b : (centro && centro.closest('.cenit__cuadro, main > *, .pie')) || $$('main > *, .pie').find(s => s.getBoundingClientRect().top > medio) || b;   // entre una sección y otra, la que sigue
-      const y = ancla.getBoundingClientRect().top; viva = !calma; raiz.classList.toggle('viva', viva);
-      if (viva) escenas.forEach(s => { s.p = null; });                                  // cada escena se vuelve a medir: si no, el cielo quedaba en el alba
-      const d = ancla.getBoundingClientRect().top - y;
-      if (d && !b.hidden) { scrollBy({ top: d, behavior: 'instant' }); if (Math.abs(ancla.getBoundingClientRect().top - y) > 1) scrollBy({ top: raiz.scrollHeight - alto - d, behavior: 'instant' }); }
-      b.setAttribute('aria-pressed', calma); b.textContent = calma ? 'Poner en movimiento' : 'Detener el movimiento';
-      if (global.Nubes) global.Nubes.calma = calma;
-      pedir();
-    };
-    b.hidden = false; poner(!viva);
-    /* Al volver con «atrás», la página estaba guardada como se la dejó: se fija si en otra se eligió distinto */
-    addEventListener('pageshow', e => { if (!e.persisted) return; try { const elegido = localStorage.getItem('calma'), calma = elegido ? elegido === '1' : raiz.classList.contains('menos'); if (calma === viva) poner(calma); } catch { /* sin permiso para leer */ } });
-    b.addEventListener('click', () => { const calma = viva; poner(calma); try { localStorage.setItem('calma', calma ? '1' : '0'); } catch { /* sin permiso para guardar: vale para esta página */ } });
   });
 
   let freno = 0;                                                                         // .corre: mientras dura el scroll, nada reacciona al mouse que le pasa por encima

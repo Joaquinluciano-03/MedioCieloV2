@@ -226,7 +226,7 @@ void main() {
 
   /* ---------- La página: qué nubes hacen falta, dónde están y con qué luz ---------- */
 
-  const raiz = document.documentElement, chica = Math.min(screen.width, screen.height) < 600, { bmp } = global.Pulso;
+  const raiz = document.documentElement, viva = raiz.classList.contains('viva'), chica = Math.min(screen.width, screen.height) < 600, { bmp } = global.Pulso;
   const guardar = v => { try { localStorage.setItem('placa', v); } catch { /* sin permiso para guardar: se averigua cada vez */ } };
   const leer = () => { try { return localStorage.getItem('placa'); } catch { return null; } };
   const ahorra = !!(navigator.connection && navigator.connection.saveData);
@@ -246,7 +246,7 @@ void main() {
   const bancos = [...document.querySelectorAll('canvas.nube')].map((lienzo, id) => ({ id, lienzo, limpio: lienzo.cloneNode(), foto: lienzo.dataset.nube, luz: lienzo.dataset.luz, espejo: 'espejo' in lienzo.dataset, cierre: !!lienzo.closest('[data-cierre]'), claro: 1, visible: false, armado: 0, lista: false, x: 0 }));
   if (!bancos.length) return;
   const de = e => bancos.find(b => b.lienzo === e.target), distancia = ({ boundingClientRect: r }) => Math.max(0, r.top - innerHeight, -r.bottom);
-  let decir = null, cerrar = () => {}, aparte = true, laminas = false, calma = false, luzAlba = 0, prisa = 1, veces = 0;
+  let decir = null, cerrar = () => {}, aparte = true, laminas = false, luzAlba = 0, prisa = 1, veces = 0;
 
   const medir = b => {
     const { lienzo } = b, s = getComputedStyle(lienzo), w = lienzo.clientWidth, h = lienzo.clientHeight;
@@ -344,7 +344,7 @@ void main() {
       aparte = enHilo && r !== 'no'; if (r === 'no') { cerrar(); const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); r = gl ? 'placa' : 'procesador'; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); probando = abrirPintor(false, oir); }
       const floja = leer() === 'floja' && r === 'placa'; laminas = r !== 'placa' || floja; guardar(r !== 'placa' ? 'no' : floja ? 'floja' : 'si');
       raiz.classList.toggle('llana', r !== 'placa'); raiz.classList.add('placa-lista'); dispatchEvent(new Event('placa'));
-      decir = probando; decir({ que: 'cambio', alba: luzAlba, anda: !calma, pausa: document.hidden, prisa });
+      decir = probando; decir({ que: 'cambio', alba: luzAlba, anda: viva, pausa: document.hidden, prisa });
       amanecer(); mirar();
     };
     const apuro = setTimeout(() => seguir('no'), 4000);
@@ -357,14 +357,14 @@ void main() {
 
   /* La luz sigue al mouse, y las láminas avanzan de a un punto entero de la pantalla: nítidas y casi gratis (en una fracción, sin placa, cuestan el triple) */
   let mouse = null, ultimo = 0;
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', e => {
-    if (laminas || calma || !decir) return;
+  if (viva && matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', e => {
+    if (laminas || !decir) return;
     if (!mouse) requestAnimationFrame(() => { if (decir) decir({ que: 'cambio', meta: mouse }); mouse = null; });
     mouse = [e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5];
   }, { passive: true });
   const deslizar = () => {
     const ahora = performance.now() / 1000, dt = Math.min(0.3, ahora - ultimo), p = global.devicePixelRatio || 1; ultimo = ahora;
-    if (!laminas || calma) return;
+    if (!laminas) return;
     for (const b of bancos) {
       if (!b.lista || !b.visible) continue;
       b.t = (b.t === undefined ? b.id * 17 : b.t) + dt * Math.min(1.8, Math.abs(b.corre)) * Math.min(12, Math.abs(prisa));
@@ -372,7 +372,7 @@ void main() {
       if (x !== b.x) { b.x = x; b.lienzo.style.transform = `translateX(${x}px)`; }
     }
   };
-  global.Pulso.sumar(deslizar);
+  if (viva) global.Pulso.sumar(deslizar);
 
   /* Guardada para «atrás», la página suelta el pintor y la placa (el navegador presta pocas a la vez) y los pide de nuevo al volver */
   addEventListener('pagehide', e => { if (e.persisted) terminar(); });
@@ -386,7 +386,6 @@ void main() {
       if (Math.abs(v - luzAlba) <= 0.002 && (v === luzAlba || (v > 0 && v < 1))) return;
       luzAlba = v; if (laminas) amanecer(); else if (decir) decir({ que: 'cambio', alba: v });
     },
-    get calma() { return calma; }, set calma(v) { calma = v; if (decir) decir({ que: 'cambio', anda: !v }); },
     get prisa() { return prisa; }, set prisa(v) { prisa = v; if (laminas) deslizar(); else if (decir) decir({ que: 'cambio', prisa: v }); },
     get laminas() { return laminas; }
   };
