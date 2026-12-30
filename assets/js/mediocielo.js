@@ -18,11 +18,13 @@
 /** Cada parte corre por su cuenta: si una falla, las demás siguen. */
 const parte = f => { try { f(globalThis); } catch (e) { console.error(e); } };
 
-/** Las que mueven algo esperan a que la página se vea: primero aparece y después se anima. Van de a una, para que no se trabe. */
+/** Las que mueven algo esperan al primer cuadro: primero aparece la página y después se anima. Pero no más de un instante: si la placa de video está
+    ocupada, ese cuadro tarda, y mientras tanto el procesador puede ir adelantando. Van de a una, para que no se trabe. */
 const luego = (() => {
-  const cola = [], { port1, port2 } = new MessageChannel(), sigue = () => port2.postMessage(0);
+  const cola = [], { port1, port2 } = new MessageChannel(), sigue = () => port2.postMessage(0); let empezo = false;
+  const empezar = () => { if (!empezo) { empezo = true; sigue(); } };
   port1.onmessage = () => { parte(cola.shift()); if (cola.length) sigue(); else port1.close(); };
-  if (document.prerendering || document.hidden) sigue(); else requestAnimationFrame(sigue);
+  if (document.prerendering || document.hidden) empezar(); else { requestAnimationFrame(empezar); setTimeout(empezar, 60); }
   return f => cola.push(f);
 })();
 
