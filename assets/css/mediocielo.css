@@ -141,7 +141,7 @@ a { color: inherit; text-decoration-color: var(--oro); text-decoration-thickness
 .nube { position: absolute; z-index: -1; width: calc(var(--ancho-nube, 100%) + var(--deriva, 0px)); max-width: none; opacity: 0; pointer-events: none; }
 .nube--lista { opacity: 1; }
 .nube--lamina { --deriva: 200px; will-change: transform; }   /* pintada una sola vez, un poco más ancha que su lugar: avanza entera (nubes.js) */
-.nube--lamina > img { position: absolute; max-width: none; }
+.nube > img { position: absolute; max-width: none; }
 /* Sin WebGL: la misma foto, quieta y teñida, con los mismos bordes difuminados */
 .nube--foto { --m-alto: linear-gradient(transparent, #000 calc(max(.12, var(--b-arriba, 0)) * 100%), #000 calc((1 - max(.38, var(--b-abajo, 0))) * 100%), transparent); --m-ancho: linear-gradient(90deg, transparent, #000 calc(var(--b-izquierda, 0) * 100%), #000 calc((1 - var(--b-derecha, 0)) * 100%), transparent);
   background: var(--foto) calc(min(1, var(--foco, .5)) * 100%) calc(var(--desde, 0) * 100%) / cover no-repeat; opacity: calc(var(--alfa, 1) * .9); filter: brightness(.46) sepia(.45) hue-rotate(185deg) saturate(1.7);
@@ -251,15 +251,13 @@ main { overflow-x: clip; }
 @media (hover: hover) and (pointer: fine) {
   .cabecera a:not(.boton):not(.marca):hover::after { transform: scaleX(1); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .cabecera { transition: transform 340ms var(--salida); }
-  .cabecera--oculta { transition: transform 260ms var(--panel); }
-  .cabecera::before, .cabecera::after { transition: opacity 260ms ease; }
-  .cabecera__nav::after, .cabecera__lado::after { transition: opacity 260ms ease; }
-  .cabecera__nav li a::after, .cabecera__lado > a::after { transition: transform 260ms var(--salida); }
-  .marca:active { transform: scale(.97); }
-  .marca { transition: transform 160ms var(--salida); }
-}
+.cabecera { transition: transform 340ms var(--salida); }
+.cabecera--oculta { transition: transform 260ms var(--panel); }
+.cabecera::before, .cabecera::after { transition: opacity 260ms ease; }
+.cabecera__nav::after, .cabecera__lado::after { transition: opacity 260ms ease; }
+.cabecera__nav li a::after, .cabecera__lado > a::after { transition: transform 260ms var(--salida); }
+.marca:active { transform: scale(.97); }
+.marca { transition: transform 160ms var(--salida); }
 
 @media (max-width: 68rem) {
   :root { --cabecera: 5.1rem; }
@@ -288,13 +286,11 @@ html:has(#menu[open]) { overflow: hidden; }   /* con el menú abierto, la págin
 .menu__lista a[aria-current="page"]::after { opacity: 1; }
 .menu .boton { width: 100%; flex: none; padding-inline: 1.25rem; }
 @media (orientation: landscape) and (max-height: 30rem) { .menu { padding-bottom: 1rem; } .menu__lista { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; } }
-@media (prefers-reduced-motion: no-preference) {
-  .menu { transition: transform 180ms var(--salida), opacity 160ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete; transform: translateY(-1.25rem); opacity: 0; }
-  .menu[open] { transition-duration: 340ms, 200ms, 340ms, 340ms; transition-timing-function: var(--panel), ease, ease, ease; transform: none; opacity: 1; }
-  .menu li { transition: opacity 420ms ease, transform 520ms var(--salida); transition-delay: calc(60ms + 38ms * var(--n, 0)); }
-  .menu li:nth-child(2) { --n: 1; } .menu li:nth-child(3) { --n: 2; } .menu li:nth-child(4) { --n: 3; } .menu li:nth-child(5) { --n: 4; } .menu li:nth-child(6) { --n: 5; }
-  @starting-style { .menu[open] { transform: translateY(-1.25rem); opacity: 0; } .menu[open] li { opacity: 0; transform: translateY(1rem); } }
-}
+.menu { transition: transform 180ms var(--salida), opacity 160ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete; transform: translateY(-1.25rem); opacity: 0; }
+.menu[open] { transition-duration: 340ms, 200ms, 340ms, 340ms; transition-timing-function: var(--panel), ease, ease, ease; transform: none; opacity: 1; }
+.menu li { transition: opacity 420ms ease, transform 520ms var(--salida); transition-delay: calc(60ms + 38ms * var(--n, 0)); }
+.menu li:nth-child(2) { --n: 1; } .menu li:nth-child(3) { --n: 2; } .menu li:nth-child(4) { --n: 3; } .menu li:nth-child(5) { --n: 4; } .menu li:nth-child(6) { --n: 5; }
+@starting-style { .menu[open] { transform: translateY(-1.25rem); opacity: 0; } .menu[open] li { opacity: 0; transform: translateY(1rem); } }
 
 /* ---------- Portada ----------
    La rueda es enorme y baja: se ve la mitad de arriba, con el rombo del Medio Cielo, y el resto
@@ -710,13 +706,14 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
    En pantallas anchas está en la cabecera, que no se va. En las chicas, este ícono. */
 .fijo { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1.1rem + env(safe-area-inset-bottom)); z-index: 20; min-height: 3.5rem; width: 3.75rem; padding: 0; filter: drop-shadow(0 8px 18px rgb(3 5 18 / .6)); }
 .fijo[hidden] { display: none; }
+/* El plan gratis de Netlify pone su cartel abajo a la derecha, justo ahí: el botón sube y queda arriba del cartel, y el pie le deja lugar */
+:root:has(#nl-badge-frame) .fijo { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+:root:has(#nl-badge-frame) .pie { padding-bottom: 6rem; }
 .fijo .icono { width: 1.6rem; height: 1.6rem; }
 @media (min-width: 68.01rem) { .fijo { display: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .fijo { transition: transform 220ms var(--salida), opacity 180ms ease, display 220ms allow-discrete; }
-  .fijo[hidden] { transform: translateY(1rem); opacity: 0; }
-  @starting-style { .fijo:not([hidden]) { transform: translateY(1rem); opacity: 0; } }
-}
+.fijo { transition: transform 220ms var(--salida), opacity 180ms ease, display 220ms allow-discrete; }
+.fijo[hidden] { transform: translateY(1rem); opacity: 0; }
+@starting-style { .fijo:not([hidden]) { transform: translateY(1rem); opacity: 0; } }
 
 /* ==========================================================================
    Páginas interiores
@@ -1167,21 +1164,19 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .lugares .lugares__vacio { color: var(--texto-suave); cursor: default; }
 @media (hover: hover) and (pointer: fine) { .lugares li[role="option"]:hover { background: var(--violeta); } }
 
-@media (prefers-reduced-motion: no-preference) {
-  .natal h1 { transition: opacity 260ms ease, filter 260ms ease; }
-  .natal__datos { transition: opacity 260ms ease; }
-  .natal__reloj { transition: opacity 240ms ease, filter 240ms ease; }
-  .natal__reloj--sale { opacity: 0; filter: blur(4px); }
-  .natal--gira ~ *, .viaje .cielo__giro { transition: opacity 300ms ease; }
-  .viaje .cielo__giro { opacity: .08 !important; }
-  .natal--gira h1, .natal--gira .natal__datos { opacity: 0; filter: blur(3px); }
-  .natal--gira .natal__datos { pointer-events: none; }
-  .natal__respuesta { transition: opacity 520ms ease, transform 700ms var(--salida), filter 520ms ease; }
-  .natal__lectura { transition: opacity 420ms ease 220ms, transform 560ms var(--salida) 220ms; }
-  @starting-style {
-    .natal__respuesta:not([hidden]) { opacity: 0; transform: scale(.965); filter: blur(4px); }
-    .natal__lectura:not([hidden]) { opacity: 0; transform: translateY(10px); }
-  }
+.natal h1 { transition: opacity 260ms ease, filter 260ms ease; }
+.natal__datos { transition: opacity 260ms ease; }
+.natal__reloj { transition: opacity 240ms ease, filter 240ms ease; }
+.natal__reloj--sale { opacity: 0; filter: blur(4px); }
+.natal--gira ~ *, .viaje .cielo__giro { transition: opacity 300ms ease; }
+.viaje .cielo__giro { opacity: .08 !important; }
+.natal--gira h1, .natal--gira .natal__datos { opacity: 0; filter: blur(3px); }
+.natal--gira .natal__datos { pointer-events: none; }
+.natal__respuesta { transition: opacity 520ms ease, transform 700ms var(--salida), filter 520ms ease; }
+.natal__lectura { transition: opacity 420ms ease 220ms, transform 560ms var(--salida) 220ms; }
+@starting-style {
+  .natal__respuesta:not([hidden]) { opacity: 0; transform: scale(.965); filter: blur(4px); }
+  .natal__lectura:not([hidden]) { opacity: 0; transform: translateY(10px); }
 }
 
 /* Para leerlo mejor: una hoja impresa, con la media rueda grabada. Llega apenas torcida y se asienta */
@@ -1223,7 +1218,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 }
 
 /* ---------- Movimiento ----------
-   Todo depende de html.viva: sin JavaScript, con «menos movimiento» o con el movimiento detenido,
+   Todo depende de html.viva (script de la cabeza): sin JavaScript, con «menos movimiento» o con el movimiento detenido,
    cada cosa está ya en su lugar. */
 
 .cielo__giro { inset: -180px; will-change: transform; }
@@ -1258,12 +1253,10 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .viva .momento summary { transition: color 200ms ease; }
 .viva .trae__escena > div { transform: rotate(-14deg) scale(.96); transition: opacity 240ms ease, transform 900ms var(--salida); }
 .viva .trae__escena > .activo { transform: none; }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (interpolate-size: allow-keywords) {
-    :root { interpolate-size: allow-keywords; }
-    .viva .momento::details-content { height: 0; overflow: clip; opacity: 0; transition: height 320ms var(--salida), opacity 220ms ease, content-visibility 320ms allow-discrete; }
-    .viva .momento[open]::details-content { height: auto; opacity: 1; }
-  }
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  .viva .momento::details-content { height: 0; overflow: clip; opacity: 0; transition: height 320ms var(--salida), opacity 220ms ease, content-visibility 320ms allow-discrete; }
+  .viva .momento[open]::details-content { height: auto; opacity: 1; }
 }
 
 /* Lo que gira al bajar va en su propia capa. Solo en pantallas densas: en las comunes el texto girado perdería nitidez */
@@ -1285,49 +1278,47 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
    La cabecera se queda quieta, y la rueda y el logo viajan hasta su lugar en la página nueva, siempre por detrás del
    texto. Los nombres solo existen mientras dura el viaje: la clase .paso la pone el script de la cabeza. */
 
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  .paso .cabecera { view-transition-name: cabecera; }
-  .paso :is(.portada__rueda, .entrada__rueda, .natal__rueda) { view-transition-name: rueda; }
-  .paso :is(.portada__lejos, .entrada__nubes) { view-transition-name: nubes; }
-  .paso :is(.portada__centro, .entrada__texto, .natal__centro) { view-transition-name: texto; }
-  .paso :is(.mesa, .natal__datos) { view-transition-name: panel; }
-  .paso .cabecera:not(.cabecera--espera) .marca, .paso .cabecera--espera ~ main .insignia { view-transition-name: marca; }
+@view-transition { navigation: auto; }
+.paso .cabecera { view-transition-name: cabecera; }
+.paso :is(.portada__rueda, .entrada__rueda, .natal__rueda) { view-transition-name: rueda; }
+.paso :is(.portada__lejos, .entrada__nubes) { view-transition-name: nubes; }
+.paso :is(.portada__centro, .entrada__texto, .natal__centro) { view-transition-name: texto; }
+.paso :is(.mesa, .natal__datos) { view-transition-name: panel; }
+.paso .cabecera:not(.cabecera--espera) .marca, .paso .cabecera--espera ~ main .insignia { view-transition-name: marca; }
 
-  ::view-transition { background: #0b1230; }
-  ::view-transition-group(rueda) { z-index: 1; }
-  ::view-transition-group(nubes) { z-index: 2; animation: none; }
-  ::view-transition-group(texto), ::view-transition-group(panel) { z-index: 3; animation: none; }
-  ::view-transition-group(cabecera) { z-index: 4; animation-duration: 260ms; }
-  ::view-transition-group(marca) { z-index: 5; }
-  ::view-transition-group(rueda), ::view-transition-group(marca) { animation-duration: 640ms; animation-timing-function: var(--vaiven); }
+::view-transition { background: #0b1230; }
+::view-transition-group(rueda) { z-index: 1; }
+::view-transition-group(nubes) { z-index: 2; animation: none; }
+::view-transition-group(texto), ::view-transition-group(panel) { z-index: 3; animation: none; }
+::view-transition-group(cabecera) { z-index: 4; animation-duration: 260ms; }
+::view-transition-group(marca) { z-index: 5; }
+::view-transition-group(rueda), ::view-transition-group(marca) { animation-duration: 640ms; animation-timing-function: var(--vaiven); }
 
-  ::view-transition-old(root) { animation: 170ms cubic-bezier(.23, 1, .32, 1) both se-va; }
-  ::view-transition-new(root) { animation: 320ms ease 60ms both llega; }
-  ::view-transition-old(rueda), ::view-transition-new(rueda) { animation-duration: 420ms; }
-  ::view-transition-old(nubes) { animation: 180ms ease both se-va; }
-  ::view-transition-old(texto), ::view-transition-old(panel) { display: none; }
-  ::view-transition-old(texto):only-child, ::view-transition-old(panel):only-child { display: block; animation: 140ms ease both se-va; }
-  ::view-transition-new(texto), ::view-transition-new(panel) { animation: 360ms ease 140ms both llega; }
+::view-transition-old(root) { animation: 170ms cubic-bezier(.23, 1, .32, 1) both se-va; }
+::view-transition-new(root) { animation: 320ms ease 60ms both llega; }
+::view-transition-old(rueda), ::view-transition-new(rueda) { animation-duration: 420ms; }
+::view-transition-old(nubes) { animation: 180ms ease both se-va; }
+::view-transition-old(texto), ::view-transition-old(panel) { display: none; }
+::view-transition-old(texto):only-child, ::view-transition-old(panel):only-child { display: block; animation: 140ms ease both se-va; }
+::view-transition-new(texto), ::view-transition-new(panel) { animation: 360ms ease 140ms both llega; }
 
-  /* El logo: siempre se ve la versión grande, que es la nítida, y al final toma la otra */
-  ::view-transition-old(marca), ::view-transition-new(marca) { height: 100%; mix-blend-mode: normal; }
-  ::view-transition-old(marca) { animation: 640ms linear both se-va-tarde; }
-  ::view-transition-new(marca) { animation: 640ms linear both llega-tarde; }
-  :root:has(.cabecera--espera)::view-transition-old(marca) { animation: 90ms linear both se-va; }
-  :root:has(.cabecera--espera)::view-transition-new(marca) { animation: none; }
-  @keyframes se-va { to { opacity: 0; } }
-  @keyframes llega { from { opacity: 0; } }
-  @keyframes se-va-tarde { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes llega-tarde { 0%, 70% { opacity: 0; } 92%, 100% { opacity: 1; } }
-}
+/* El logo: siempre se ve la versión grande, que es la nítida, y al final toma la otra */
+::view-transition-old(marca), ::view-transition-new(marca) { height: 100%; mix-blend-mode: normal; }
+::view-transition-old(marca) { animation: 640ms linear both se-va-tarde; }
+::view-transition-new(marca) { animation: 640ms linear both llega-tarde; }
+:root:has(.cabecera--espera)::view-transition-old(marca) { animation: 90ms linear both se-va; }
+:root:has(.cabecera--espera)::view-transition-new(marca) { animation: none; }
+@keyframes se-va { to { opacity: 0; } }
+@keyframes llega { from { opacity: 0; } }
+@keyframes se-va-tarde { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes llega-tarde { 0%, 70% { opacity: 0; } 92%, 100% { opacity: 1; } }
 
 /* ---------- Menos movimiento, no menos información ---------- */
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }   /* apagadas del todo: con una duración mínima, al girar el teléfono los márgenes quedan con la medida anterior */
-  .boton::after, .trae__escena > div { transition: opacity 160ms ease !important; }
-}
+/* .menos: el sistema lo pide y la página lo respeta (script de la cabeza), salvo que se la ponga en movimiento con el botón del pie */
+.menos:not(.viva) *, .menos:not(.viva) *::before, .menos:not(.viva) *::after { animation: none !important; transition: none !important; }   /* apagadas del todo: con una duración mínima, al girar el teléfono los márgenes quedan con la medida anterior */
+.menos:not(.viva) .boton::after, .menos:not(.viva) .trae__escena > div { transition: opacity 160ms ease !important; }
+@media (prefers-reduced-motion: reduce) and (scripting: none) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Alto contraste del sistema: sin adornos, con bordes simples ---------- */
 

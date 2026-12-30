@@ -16,7 +16,7 @@
   const RAD = Math.PI / 180;
   const BUENOS_AIRES = [-34.6037, -58.3816];
   const CLAVES = ['aries', 'tauro', 'geminis', 'cancer', 'leo', 'virgo', 'libra', 'escorpio', 'sagitario', 'capricornio', 'acuario', 'piscis'];
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)'), quieta = () => quieto.matches || !document.documentElement.classList.contains('viva');
+  const quieta = () => !document.documentElement.classList.contains('viva');
   const dos = n => String(n).padStart(2, '0');
 
   /*

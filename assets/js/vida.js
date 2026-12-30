@@ -4,16 +4,16 @@
  * Una noche que pasa: bajar la página es avanzar en el tiempo, de la noche cerrada al alba. El cielo va lento y
  * nunca llega; los instrumentos (rueda, arco, láminas, logo) van hasta su lugar exacto y se quedan. El texto no
  * se mueve. Cada escena recibe un número, --p, de 0 a 1, y el dibujo de cada una está en el CSS.
- * Con «menos movimiento» en el sistema, o con el botón del pie, todo aparece ya en su lugar.
+ * Sin html.viva (con «menos movimiento» en el sistema, o con el botón del pie) todo aparece ya en su lugar.
  */
 (global => {
   'use strict';
 
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const raiz = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  const raiz = document.documentElement;
   const entre = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mezcla = (a, b, k) => a + (b - a) * k;
   const aparte = f => { try { return f(); } catch (e) { console.error(e); } };
-  let viva = raiz.classList.contains('viva') && !quieto.matches; const llana = () => raiz.classList.contains('llana');   // llana: sin placa de video (nubes.js)
+  let viva = raiz.classList.contains('viva'); const llana = () => raiz.classList.contains('llana');   // llana: sin placa de video (nubes.js)
 
   /* ---------- Un solo cuadro para todo lo que sigue al scroll y al puntero ----------
      Primero se mide todo y después se mueve todo: intercalado, el navegador recalcula la página varias veces por cuadro. */
@@ -230,7 +230,7 @@
 
   aparte(() => {
     const b = $('[data-calma]');
-    if (!b || quieto.matches) return;
+    if (!b) return;
     const poner = calma => {
       /* Quieto, el arco del día no necesita recorrido: la página se acorta, y lo que se estaba mirando sigue en su lugar */
       const boton = b.getBoundingClientRect(), medio = innerHeight / 2, centro = document.elementFromPoint(innerWidth / 2, medio), alto = raiz.scrollHeight;
@@ -239,13 +239,13 @@
       if (viva) escenas.forEach(s => { s.p = null; });                                  // cada escena se vuelve a medir: si no, el cielo quedaba en el alba
       const d = ancla.getBoundingClientRect().top - y;
       if (d && !b.hidden) { scrollBy({ top: d, behavior: 'instant' }); if (Math.abs(ancla.getBoundingClientRect().top - y) > 1) scrollBy({ top: raiz.scrollHeight - alto - d, behavior: 'instant' }); }
-      b.setAttribute('aria-pressed', calma); b.textContent = calma ? 'Volver a poner en movimiento' : 'Detener el movimiento';
+      b.setAttribute('aria-pressed', calma); b.textContent = calma ? 'Poner en movimiento' : 'Detener el movimiento';
       if (global.Nubes) global.Nubes.calma = calma;
       pedir();
     };
     b.hidden = false; poner(!viva);
     /* Al volver con «atrás», la página estaba guardada como se la dejó: se fija si en otra se eligió distinto */
-    addEventListener('pageshow', e => { if (!e.persisted) return; try { const calma = localStorage.getItem('calma') === '1'; if (calma === viva) poner(calma); } catch { /* sin permiso para leer */ } });
+    addEventListener('pageshow', e => { if (!e.persisted) return; try { const elegido = localStorage.getItem('calma'), calma = elegido ? elegido === '1' : raiz.classList.contains('menos'); if (calma === viva) poner(calma); } catch { /* sin permiso para leer */ } });
     b.addEventListener('click', () => { const calma = viva; poner(calma); try { localStorage.setItem('calma', calma ? '1' : '0'); } catch { /* sin permiso para guardar: vale para esta página */ } });
   });
 

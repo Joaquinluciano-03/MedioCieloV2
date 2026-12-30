@@ -9,8 +9,8 @@
   if (!raiz) return;
   const pista = raiz.querySelector('[data-pista]');
   const laminas = [...pista.querySelectorAll('a')], paneles = laminas.map(a => document.getElementById(a.hash.slice(1))), N = laminas.length;
-  const fila = matchMedia('(max-width: 47.99rem)'), quieto = matchMedia('(prefers-reduced-motion: reduce)');
-  const viva = () => !quieto.matches && document.documentElement.classList.contains('viva');
+  const fila = matchMedia('(max-width: 47.99rem)');
+  const viva = () => document.documentElement.classList.contains('viva');
   let activo = 0;
 
   pista.setAttribute('role', 'tablist');

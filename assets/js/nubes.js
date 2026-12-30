@@ -226,7 +226,7 @@ void main() {
 
   /* ---------- La página: qué nubes hacen falta, dónde están y con qué luz ---------- */
 
-  const raiz = document.documentElement, quieto = matchMedia('(prefers-reduced-motion: reduce)'), chica = Math.min(screen.width, screen.height) < 600, { bmp } = global.Pulso;
+  const raiz = document.documentElement, chica = Math.min(screen.width, screen.height) < 600, { bmp } = global.Pulso;
   const guardar = v => { try { localStorage.setItem('placa', v); } catch { /* sin permiso para guardar: se averigua cada vez */ } };
   const leer = () => { try { return localStorage.getItem('placa'); } catch { return null; } };
   const ahorra = !!(navigator.connection && navigator.connection.saveData);
@@ -247,21 +247,20 @@ void main() {
   if (!bancos.length) return;
   const de = e => bancos.find(b => b.lienzo === e.target), distancia = ({ boundingClientRect: r }) => Math.max(0, r.top - innerHeight, -r.bottom);
   let decir = null, cerrar = () => {}, aparte = true, laminas = false, calma = false, luzAlba = 0, prisa = 1, veces = 0;
-  const enLamina = () => laminas || quieto.matches;
 
   const medir = b => {
     const { lienzo } = b, s = getComputedStyle(lienzo), w = lienzo.clientWidth, h = lienzo.clientHeight;
     if (!w || !h) return null;
     const n = (k, d) => { const v = parseFloat(s.getPropertyValue(k)); return Number.isNaN(v) ? d : v; }, piso = s.getPropertyValue('--piso').trim().match(/[\da-f]{2}/gi);
     b.deriva = n('--deriva', 0); b.lado = s.right === '0px' && s.left !== '0px' ? 1 : 0; b.corre = n('--corre', 1);
-    return { w, h, justo: b.justo, exacta: enLamina() && !chica, dpr: Math.min(global.devicePixelRatio || 1, 2), tope: chica ? 1.5e6 : 5e6, deriva: b.deriva, lado: b.lado, alfa: n('--alfa', 1), brillo: n('--brillo', 1), corre: b.corre, viento: n('--viento', 0.018),
+    return { w, h, justo: b.justo, exacta: laminas && !chica, dpr: Math.min(global.devicePixelRatio || 1, 2), tope: chica ? 1.5e6 : 5e6, deriva: b.deriva, lado: b.lado, alfa: n('--alfa', 1), brillo: n('--brillo', 1), corre: b.corre, viento: n('--viento', 0.018),
       bordes: ['--b-arriba', '--b-derecha', '--b-abajo', '--b-izquierda'].map((k, i) => !i && LLENAS.test(b.foto) && n(k, 0) < 0.1 ? 0.45 : Math.max(1e-6, n(k, 0))),
       foco: n('--foco', 0.5), alto: n('--desde', 0), zoom: n('--zoom', 1), luzX: n('--luz-x', 0.5), luzY: n('--luz-y', 0.3), alcance: n('--alcance', 0.6), piso: piso ? piso.map(v => parseInt(v, 16) / 255) : [0, 0, 0], desdePiso: n('--desde-piso', 2) };
   };
 
   const armar = b => {
     if (b.armado || !decir) return;
-    b.armado = ++veces; b.m = null; b.lienzo.classList.toggle('nube--lamina', laminas && !quieto.matches);
+    b.armado = ++veces; b.m = null; b.lienzo.classList.toggle('nube--lamina', laminas);
     observar(b.lienzo);                                                  // enseguida avisa la medida justa, y ahí se encarga
   };
   const encargar = b => {
@@ -269,7 +268,7 @@ void main() {
     foto(b.foto, b.m).then(f => {
       if (b.armado !== vez || !decir) return;
       const orden = { id: b.id, vez, foto: f, luz: b.luz, espejo: b.espejo, cierre: b.cierre, claro: b.claro, m: b.m };
-      if (enLamina()) return decir({ que: 'lamina', ...orden });
+      if (laminas) return decir({ que: 'lamina', ...orden });
       const lienzo = aparte ? b.lienzo.transferControlToOffscreen() : b.lienzo;
       decir({ que: 'armar', lienzo, visible: b.visible, ...orden }, aparte ? [lienzo] : []);
     }).catch(() => rendirse(b));
@@ -295,7 +294,7 @@ void main() {
   /** El alba del cierre, en láminas: la nube ya está pintada de día y se enciende a medida que asoma. */
   const amanecer = () => {
     const k = Math.min(1, Math.max(0, (luzAlba - 0.16) / 0.28)), v = k * k * (3 - 2 * k);
-    for (const b of bancos) if (b.cierre && b.luz === 'alba') for (const { style } of [b.lienzo, b.limpio]) { style.opacity = enLamina() ? v.toFixed(3) : ''; style.transition = enLamina() ? 'none' : ''; }
+    for (const b of bancos) if (b.cierre && b.luz === 'alba') for (const { style } of [b.lienzo, b.limpio]) { style.opacity = laminas ? v.toFixed(3) : ''; style.transition = laminas ? 'none' : ''; }
   };
 
   const cerca = new IntersectionObserver(es => es.filter(e => e.isIntersecting).sort((a, b) => distancia(a) - distancia(b)).map(de).filter(Boolean).forEach(armar), { rootMargin: '110% 0px' });
@@ -306,7 +305,7 @@ void main() {
     b.justo = px && px[0] && global.devicePixelRatio <= 2 ? [px[0].inlineSize, px[0].blockSize] : null;
     const m = medir(b); if (!m || (antes && m.w === antes.w && m.h === antes.h && m.dpr === antes.dpr)) return;
     b.m = m; clearTimeout(b.espera);
-    if (!antes) encargar(b); else if (enLamina()) b.espera = setTimeout(() => encargar(b), 220); else decir({ que: 'medir', id: b.id, m });
+    if (!antes) encargar(b); else if (laminas) b.espera = setTimeout(() => encargar(b), 220); else decir({ que: 'medir', id: b.id, m });
   }));
   const observar = e => { try { tamano.observe(e, { box: 'device-pixel-content-box' }); } catch { tamano.observe(e); } };
 
@@ -345,7 +344,7 @@ void main() {
       aparte = enHilo && r !== 'no'; if (r === 'no') { cerrar(); const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); r = gl ? 'placa' : 'procesador'; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); probando = abrirPintor(false, oir); }
       const floja = leer() === 'floja' && r === 'placa'; laminas = r !== 'placa' || floja; guardar(r !== 'placa' ? 'no' : floja ? 'floja' : 'si');
       raiz.classList.toggle('llana', r !== 'placa'); raiz.classList.add('placa-lista'); dispatchEvent(new Event('placa'));
-      decir = probando; decir({ que: 'cambio', alba: luzAlba, anda: !calma && !quieto.matches, pausa: document.hidden, prisa });
+      decir = probando; decir({ que: 'cambio', alba: luzAlba, anda: !calma, pausa: document.hidden, prisa });
       amanecer(); mirar();
     };
     const apuro = setTimeout(() => seguir('no'), 4000);
@@ -359,13 +358,13 @@ void main() {
   /* La luz sigue al mouse, y las láminas avanzan de a un punto entero de la pantalla: nítidas y casi gratis (en una fracción, sin placa, cuestan el triple) */
   let mouse = null, ultimo = 0;
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', e => {
-    if (enLamina() || calma || !decir) return;
+    if (laminas || calma || !decir) return;
     if (!mouse) requestAnimationFrame(() => { if (decir) decir({ que: 'cambio', meta: mouse }); mouse = null; });
     mouse = [e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5];
   }, { passive: true });
   const deslizar = () => {
     const ahora = performance.now() / 1000, dt = Math.min(0.3, ahora - ultimo), p = global.devicePixelRatio || 1; ultimo = ahora;
-    if (!laminas || calma || quieto.matches) return;
+    if (!laminas || calma) return;
     for (const b of bancos) {
       if (!b.lista || !b.visible) continue;
       b.t = (b.t === undefined ? b.id * 17 : b.t) + dt * Math.min(1.8, Math.abs(b.corre)) * Math.min(12, Math.abs(prisa));
@@ -379,16 +378,15 @@ void main() {
   addEventListener('pagehide', e => { if (e.persisted) terminar(); });
   addEventListener('pageshow', e => { if (e.persisted) empezar(); });
   document.addEventListener('visibilitychange', () => { if (decir) decir({ que: 'cambio', pausa: document.hidden }); });
-  quieto.addEventListener('change', () => { if (decir) { terminar(); empezar(); } });
 
   global.Nubes = {
     bancos,
     /** El alba del cierre, de 0 a 1 (vida.js). */
     alba(v) {
       if (Math.abs(v - luzAlba) <= 0.002 && (v === luzAlba || (v > 0 && v < 1))) return;
-      luzAlba = v; if (enLamina()) amanecer(); else if (decir) decir({ que: 'cambio', alba: v });
+      luzAlba = v; if (laminas) amanecer(); else if (decir) decir({ que: 'cambio', alba: v });
     },
-    get calma() { return calma; }, set calma(v) { calma = v; if (decir) decir({ que: 'cambio', anda: !v && !quieto.matches }); },
+    get calma() { return calma; }, set calma(v) { calma = v; if (decir) decir({ que: 'cambio', anda: !v }); },
     get prisa() { return prisa; }, set prisa(v) { prisa = v; if (laminas) deslizar(); else if (decir) decir({ que: 'cambio', prisa: v }); },
     get laminas() { return laminas; }
   };
