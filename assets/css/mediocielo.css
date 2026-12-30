@@ -566,7 +566,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .hoy__luna::before { content: ""; position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 220 250 / .3), rgb(150 160 224 / .13) 56%, transparent); }
 .hoy__luna :is(canvas, img) { position: relative; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000 60%, transparent 88%); mask: linear-gradient(#000 60%, transparent 88%); }
 .hoy__velo { left: 0; top: 17%; --ancho-nube: 64%; height: 44%; --alfa: .42; --zoom: 1.25; --foco: .2; --desde: .2; --brillo: 1.05; --b-arriba: .2; --b-abajo: .3; --b-derecha: .3; --b-izquierda: .12; --luz-x: .5; --luz-y: .5; --alcance: .4; --corre: 5; --viento: .03; }
-.hoy__banco { left: 0; bottom: -5rem; height: 56%; --foco: .5; --desde: .36; --zoom: 1; --b-arriba: .55; --b-abajo: .42; --b-derecha: .76; --luz-x: .27; --luz-y: -.1; --alcance: .34; --corre: 1.6; }
+.hoy__banco { left: 0; bottom: -5rem; height: 56%; --foco: .5; --desde: .36; --zoom: 1; --b-arriba: .55; --b-abajo: .62; --b-derecha: .76; --luz-x: .27; --luz-y: -.1; --alcance: .34; --corre: 1.6; }
 .hoy__texto { position: relative; width: min(35rem, 43%); margin-left: auto; }
 .hoy__texto h2 + p { margin-top: 1.25rem; }
 .hoy__fase { margin-top: 1.75rem; color: var(--texto-suave); font-size: var(--t-chico); }
@@ -581,7 +581,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .campo input:-webkit-autofill { -webkit-text-fill-color: var(--blanco); -webkit-box-shadow: 0 0 0 4rem var(--noche-media) inset; caret-color: var(--blanco); }
 
 /* --- Cierre: el horizonte y la primera luz, que entra por el este --- */
-.cierre { --H: 60%; position: relative; min-height: clamp(42rem, 104svh, 64rem); margin-top: clamp(-6rem, -6vw, -2rem); overflow: clip; }
+.cierre { --H: 60%; position: relative; min-height: clamp(42rem, 104svh, 64rem); margin-top: clamp(-6rem, -6vw, -2rem); overflow-x: clip; }   /* solo a los costados: hacia arriba, el resplandor del sol pasa de largo; cortado contra el borde dejaba una franja */
 .cierre__horizonte { position: absolute; left: 0; right: 0; top: var(--H); height: 1px; background: linear-gradient(90deg, #ffe9c2, var(--oro-claro) 40%, rgb(201 168 106 / .35)); }
 .cierre__horizonte::after { content: ""; position: absolute; left: 50%; top: -.55rem; width: 1.1rem; height: 1.1rem; margin-left: -.55rem; border: 1.5px solid var(--oro-claro); border-radius: 50%; background: #2b2250; }
 .cierre__sol { position: absolute; z-index: -2; left: 18%; top: var(--H); width: 120vw; height: 72svh; margin: -45svh 0 0 -60vw; background: radial-gradient(60vw 45svh at 50% 45svh, rgb(255 226 176 / .95), rgb(244 176 132 / .6) 22%, rgb(196 112 124 / .34) 48%, transparent); opacity: clamp(0, (var(--p, 1) - .1) * 1.6, 1); transform: translateY(calc((1 - var(--p, 1)) * 19.8svh)); }   /* de alto, solo lo que asoma: lo demás queda bajo el suelo */
