@@ -5,6 +5,7 @@
  * nunca llega; los instrumentos (rueda, arco, láminas, logo) van hasta su lugar exacto y se quedan. El texto no
  * se mueve. Cada escena recibe un número, --p, de 0 a 1, y el dibujo de cada una está en el CSS.
  * Sin html.viva (con «menos movimiento» en el sistema) todo aparece ya en su lugar.
+ * El navegador puede preparar la página antes del clic, sin mostrarla: lo que se ve una sola vez espera a que se la vea.
  */
 (global => {
   'use strict';
@@ -14,6 +15,7 @@
   const entre = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mezcla = (a, b, k) => a + (b - a) * k;
   const aparte = f => { try { return f(); } catch (e) { console.error(e); } };
   const viva = raiz.classList.contains('viva'), llana = () => raiz.classList.contains('llana');   // llana: sin placa de video (nubes.js)
+  const al_verla = f => { if (document.prerendering) document.addEventListener('prerenderingchange', f, { once: true }); else f(); };
 
   /* ---------- Un solo cuadro para todo lo que sigue al scroll y al puntero ----------
      Primero se mide todo y después se mueve todo: intercalado, el navegador recalcula la página varias veces por cuadro. */
@@ -55,7 +57,7 @@
   if (viva && !/^(Mac|iP)/.test(navigator.platform)) addEventListener('wheel', e => {               // en una Mac la ruedita ya viene suave
     if (e.deltaMode || !e.deltaY) return;                                                  // y Firefox trae la suya
     const d = e.deltaY, largo = Math.abs(d), w = Math.abs(e.wheelDeltaY || 0);
-    if (e.timeStamp - rodo > 250) saltos = w > 0 && w % 120 === 0 && largo > 12 && w !== largo && w !== largo * 3;   // un mouse manda saltos enteros; el panel táctil, de a poquito
+    if (e.timeStamp - rodo > 250) saltos = w > 45 && largo > 12 && Math.abs(w - largo) > 2 && Math.abs(w - largo * 3) > 4;   // un mouse manda saltos enteros; el panel táctil, de a poquito. Con zoom, los dos números se achican juntos
     rodo = e.timeStamp;
     if (!saltos || !e.cancelable || e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || (global.visualViewport && visualViewport.scale > 1.01) || (e.target.closest && e.target.closest('dialog, .lugares'))) return;
     e.preventDefault(); conciliar();
@@ -64,6 +66,7 @@
     pedir();
   }, { passive: false });
   for (const t of ['pointerdown', 'keydown']) addEventListener(t, soltar, { capture: true, passive: true });
+  addEventListener('wheel', () => { if (envion && 'en' in envion) soltar(); }, { capture: true, passive: true });   // en pleno viaje a una sección, manda la mano: con el mouse y con el panel táctil
 
   /** Lleva la página hasta un elemento, o hasta arriba de todo. El navegador dice dónde queda, con sus márgenes; acá se pone solo el viaje. */
   const llevar = (en, enseguida) => {
@@ -83,7 +86,7 @@
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || a.target || a.protocol !== location.protocol || a.host !== location.host || lugar(a.pathname) !== lugar(location.pathname)) return;
     const en = a.hash ? document.getElementById(a.hash.slice(1)) : null, menu = a.closest('dialog[open]'); if (a.hash && !en) return;
     e.preventDefault(); if (menu) menu.close();
-    const y = scrollY; if (a.hash) location.hash = a.hash; else if (location.hash) history.pushState(null, '', location.pathname + location.search);
+    const y = scrollY; if (a.hash && a.hash === location.hash) location.replace(a.hash); else if (a.hash) location.hash = a.hash; else if (location.hash) history.pushState(null, '', location.pathname + location.search);
     posar(y); llevar(en, !e.detail);                                                       // con el teclado, sin viaje
   });
 
@@ -107,7 +110,7 @@
     let sigue = false;
     for (const s of escenas) {
       if (viva && !s.cerca && s.p !== null) continue;
-      const meta = viva ? s.meta : 1, p = s.p === null || !viva ? meta : acercar(s.p, meta, dt, s === final ? 14 : 9);
+      const meta = viva ? s.meta : 1, p = s.p === null || !viva ? meta : acercar(s.p, meta, dt, s === final ? 14 : envion ? 18 : 9);
       anotar(s, p);
       if (p !== meta) sigue = true;
     }
@@ -208,11 +211,12 @@
     const rueda = $('[data-rueda]');
     if (!viva || !rueda) return;
     const conMouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!llana() && rueda.animate) {
+    al_verla(() => {
+      if (llana() || !rueda.animate) return;
       const curva = 'cubic-bezier(.23, 1, .32, 1)', capas = conMouse ? $$('.rueda__capa', rueda) : [rueda];
       const giros = capas.map((c, i) => { const t = getComputedStyle(c).transform, base = t === 'none' ? '' : t; return c.animate([{ transform: `${base} rotate(-15deg)` }, { transform: `${base} rotate(0deg)` }], { duration: 1500 + i * 180, easing: curva }); });
       addEventListener('placa', () => { if (llana()) giros.forEach(g => g.cancel()); }, { once: true });
-    }
+    });
     if (!conMouse) return;
     let meta = [0, 0], v = [0, 0], x = [0, 0], visible = true;                          // resorte: rigidez 60, amortiguación 14
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(rueda);
@@ -237,7 +241,7 @@
     tareas.push(dt => {
       let sigue = false;
       metas.forEach((m, i) => {
-        const meta = viva ? m : 1, p = v[i] === null || !viva ? meta : acercar(v[i], meta, dt, 6, llana() ? 0.015 : 0.0006);
+        const meta = viva ? m : 1, p = v[i] === null || !viva ? meta : acercar(v[i], meta, dt, envion ? 12 : 6, llana() ? 0.015 : 0.0006);
         if (p !== v[i]) { v[i] = p; dibujo.style.setProperty(`--a${i}`, p.toFixed(4)); const c = llana() && capas[i] && $(capas[i], dibujo); if (c) c.classList.toggle('lista', p === 1); }
         if (p !== meta) sigue = true;
       });
