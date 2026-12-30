@@ -20,16 +20,13 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/img/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="preload" href="assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/lato.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/mediocielo.css?v=60490f06">
   <script>
     (function (r) {
       /* «Menos movimiento»: en un teléfono o una Mac se elige a propósito, y la página lo respeta. En Windows lo apaga también
          cualquier ajuste de rendimiento, así que no alcanza para saberlo */
       r.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches && !/Windows/.test(navigator.userAgent) ? 'menos' : 'viva');
-      try { if (localStorage.getItem('placa') === 'no') r.classList.add('llana'); } catch (e) { /* sin permiso para leer */ }   /* sin placa de video: nubes.js lo averigua en cada visita */
-      /* La rueda nace ya en hora: el Ascendente de este momento en Buenos Aires (rueda.js lo afina) */
+      try { if (localStorage.getItem('placa') === 'no') r.classList.add('llana'); } catch (e) { /* sin permiso para leer */ }   /* sin placa de video: mediocielo.js lo averigua en cada visita */
+      /* La rueda nace ya en hora: el Ascendente de este momento en Buenos Aires (mediocielo.js lo afina) */
       var g = Math.PI / 180, t = (280.46061837 + 360.98564736629 * (Date.now() / 864e5 - 10957.5) - 58.3816) * g, i = 23.437 * g;
       r.style.setProperty('--giro', Math.atan2(Math.cos(t), -(Math.sin(t) * Math.cos(i) + Math.tan(-34.6037 * g) * Math.sin(i))) / g + 'deg');
       /* Entre una página y otra viajan la rueda, el logo y las nubes, si están a la vista (mediocielo.css, «Paso de una página a otra») */
@@ -53,10 +50,23 @@
     })(document.documentElement);
   </script>
   <script>
-    /* La página a la que apunta el mouse se prepara antes del clic y aparece lista. Lo hacen Chrome y Edge; los demás navegadores la abren como siempre.
-       Con el mouse, apenas toca el enlace; con el dedo, cuando al navegador le parece */
-    (function (s) { s.type = 'speculationrules'; s.textContent = '{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["formacion.html","formacion"]}}]},"eagerness":"eager"}],"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["formacion.html","formacion"]}}]},"eagerness":"' + (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'eager' : 'moderate') + '"}]}'; document.head.append(s); })(document.createElement('script'));
+    /* La página que sigue se prepara antes del clic y aparece lista. Chrome y Edge la arman entera, Safari trae el texto y los demás la abren como siempre */
+    (function (d) {
+      var otras = [{ href_matches: '/*' }, { not: { href_matches: ['formacion.html', 'formacion'] } }], red = navigator.connection || {};
+      function regla(que, donde, cuando) { var s = d.createElement('script'), r = {}; r[que] = [{ where: { and: donde }, eagerness: cuando }]; s.type = 'speculationrules'; s.textContent = JSON.stringify(r); d.head.append(s); }
+      /* Con el mouse, apenas toca el enlace; con el dedo, cuando al navegador le parece */
+      regla('prefetch', otras, 'eager'); regla('prerender', otras, matchMedia('(hover: hover) and (pointer: fine)').matches ? 'eager' : 'moderate');
+      /* Y ya cargada esta, se bajan de antemano las demás y «Nosotras»: son solo texto. Salvo que la conexión sea lenta o se esté cuidando */
+      function bajar() { if (!red.saveData && !/2g|3g/.test(red.effectiveType)) regla('prefetch', otras.concat({ not: { selector_matches: '[href*="#"]:not([href$="#nosotras"])' } }), 'immediate'); }
+      addEventListener('load', function () { if (d.prerendering) d.addEventListener('prerenderingchange', function () { setTimeout(bajar, 900); }); else setTimeout(bajar, 400); });
+    })(document);
   </script>
+  <link rel="stylesheet" href="assets/css/mediocielo.css?v=9b9e5297">
+  <link rel="preload" href="assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/lato.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/lato-negrita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/cormorant-italica.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="assets/js/mediocielo.js?v=9b9e5297" defer></script>
   <noscript><style>.cabecera { position: absolute } .cabecera--espera .marca { visibility: visible } .cabecera__abrir { visibility: hidden } .natal__datos { display: none } .natal h1 { padding-bottom: 1rem } .portada__cielo { display: none }</style></noscript>
   <script type="application/ld+json">
   {
@@ -329,13 +339,5 @@
 
   <a class="fijo boton" href="https://wa.me/5491161604359?text=Hola%2C%20Sabri%20y%20Romi.%20Vengo%20de%20la%20web%20de%20MedioCielo%20y%20quiero%20informaci%C3%B3n%20sobre%20la%20Formaci%C3%B3n%20Anual." data-fijo hidden aria-label="Escribinos por WhatsApp"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg></a>
 
-  <script src="assets/js/pulso.js?v=60490f06" defer></script>
-  <script src="assets/js/cielo.js?v=60490f06" defer></script>
-  <script src="assets/js/estrellas.js?v=60490f06" defer></script>
-  <script src="assets/js/firmamento.js?v=60490f06" defer></script>
-  <script src="assets/js/rueda.js?v=60490f06" defer></script>
-  <script src="assets/js/sitio.js?v=60490f06" defer></script>
-  <script src="assets/js/nubes.js?v=60490f06" defer></script>
-  <script src="assets/js/vida.js?v=60490f06" defer></script>
 </body>
 </html>

@@ -113,10 +113,10 @@ a { color: inherit; text-decoration-color: var(--oro); text-decoration-thickness
 
 /* ---------- Un solo cielo detrás de toda la página ----------
    De atrás hacia adelante: el cielo (-3), la rueda y la Luna (-2), las nubes (-1) y el texto.
-   Cada banco de nubes es un <canvas class="nube">: qué foto y con qué luz lo dice el HTML; dónde, el CSS (nubes.js). */
+   Cada banco de nubes es un <canvas class="nube">: qué foto y con qué luz lo dice el HTML; dónde, el CSS (mediocielo.js). */
 
 .cielo { position: fixed; inset: 0; z-index: -3; height: 100lvh; overflow: clip; background: #0c1333 linear-gradient(180deg, #070b20 0%, #0c1333 32%, #171d49 66%, #262c61 100%); }
-/* Dos cielos ya pintados y opacos, con sus estrellas (firmamento.js): el de la llegada y, encima, el de donde se lee, que es
+/* Dos cielos ya pintados y opacos, con sus estrellas (mediocielo.js): el de la llegada y, encima, el de donde se lee, que es
    más hondo. Uno tapa al otro: casi siempre el navegador dibuja una sola lámina, y no cuatro transparentes */
 .cielo__giro { position: absolute; inset: 0; }
 .cielo :is(canvas, img), .cielo__noche, .cielo__hondo, .cielo__figuras, .cielo__alba, .cielo__velo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
@@ -127,7 +127,7 @@ a { color: inherit; text-decoration-color: var(--oro); text-decoration-thickness
 .cielo--listo.cielo--figuras .cielo__figuras { opacity: 1; }
 .cielo__figuras path { fill: none; stroke: #fff; stroke-width: .9; opacity: .42; }
 .cielo__figuras text { fill: var(--texto-suave); font: 400 .8125rem var(--cuerpo); text-anchor: middle; opacity: .8; }
-/* Las que parpadean (pulso.js): un punto con su halo; las más brillantes, con un destello en cruz. Cada una en su lámina, para que
+/* Las que parpadean (mediocielo.js): un punto con su halo; las más brillantes, con un destello en cruz. Cada una en su lámina, para que
    al cambiar no haya que volver a pintar el cielo */
 .estrella { --d: 18px; position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2); opacity: 0; will-change: opacity; background: radial-gradient(closest-side, #fff 0 9%, rgb(var(--tono) / .62) 17%, rgb(var(--tono) / .2) 40%, rgb(var(--tono) / .06) 68%, transparent); }
 .estrella--media { --d: 26px; }
@@ -140,7 +140,7 @@ a { color: inherit; text-decoration-color: var(--oro); text-decoration-thickness
 
 .nube { position: absolute; z-index: -1; width: calc(var(--ancho-nube, 100%) + var(--deriva, 0px)); max-width: none; opacity: 0; pointer-events: none; }
 .nube--lista { opacity: 1; }
-.nube--lamina { --deriva: 200px; will-change: transform; }   /* pintada una sola vez, un poco más ancha que su lugar: avanza entera (nubes.js) */
+.nube--lamina { --deriva: 200px; will-change: transform; }   /* pintada una sola vez, un poco más ancha que su lugar: avanza entera (mediocielo.js) */
 .nube > img { position: absolute; max-width: none; }
 /* Sin WebGL: la misma foto, quieta y teñida, con los mismos bordes difuminados */
 .nube--foto { --m-alto: linear-gradient(transparent, #000 calc(max(.12, var(--b-arriba, 0)) * 100%), #000 calc((1 - max(.38, var(--b-abajo, 0))) * 100%), transparent); --m-ancho: linear-gradient(90deg, transparent, #000 calc(var(--b-izquierda, 0) * 100%), #000 calc((1 - var(--b-derecha, 0)) * 100%), transparent);
@@ -306,7 +306,7 @@ html:has(#menu[open]) { overflow: hidden; }   /* con el menú abierto, la págin
 .insignia__orbita circle { transform-box: fill-box; }
 .portada__guia { max-width: 35rem; margin-top: clamp(.2rem, 1svh, .75rem); color: var(--texto); font-size: var(--t-guia); line-height: 1.55; text-wrap: balance; }
 .portada .acciones { justify-content: center; margin-top: clamp(.9rem, 2.6svh, 1.6rem); }
-.portada__cielo { --renglones: 2; min-height: calc(var(--renglones) * 1.45em); margin-top: 1.4rem; color: var(--texto-suave); font-size: var(--t-chico); line-height: 1.45; text-wrap: balance; }   /* el texto llega con rueda.js: su lugar ya está guardado */
+.portada__cielo { --renglones: 2; min-height: calc(var(--renglones) * 1.45em); margin-top: 1.4rem; color: var(--texto-suave); font-size: var(--t-chico); line-height: 1.45; text-wrap: balance; }   /* el texto llega con mediocielo.js: su lugar ya está guardado */
 @media (max-width: 33rem) { .portada__cielo { --renglones: 3; } }
 @media (max-width: 22.9rem) { .portada__cielo { --renglones: 4; } }
 @media (min-width: 68.01rem) { .portada__cielo { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); } }   /* en pantallas anchas está grabada en la rueda */
@@ -405,7 +405,7 @@ html:has(#menu[open]) { overflow: hidden; }   /* con el menú abierto, la págin
 
 /* ---------- Secciones del inicio ----------
    Después de la portada ningún círculo se ve entero: todo entra, se corta y sale de la pantalla.
-   Cada escena recibe del scroll un número, --p, que va de 0 a 1 (vida.js). Sin JavaScript vale 1. */
+   Cada escena recibe del scroll un número, --p, que va de 0 a 1 (mediocielo.js). Sin JavaScript vale 1. */
 
 .guia { font-size: var(--t-guia); line-height: 1.58; }
 .cuando { color: var(--oro-claro); }
@@ -512,7 +512,7 @@ html:has(#menu[open]) { overflow: hidden; }   /* con el menú abierto, la págin
 .mano li:hover, .mano li:focus-within { z-index: 5; }
 .carta:focus-visible { outline-offset: 6px; }
 .carta:focus-visible .carta__hoja { transform: rotate(calc(var(--a) * -1)) translateY(-1.6rem) scale(1.04); }
-@media (hover: hover) and (pointer: fine) {   /* .corre (vida.js): la página se está moviendo, y levantar cada carta que pasa debajo del mouse la trabaría */
+@media (hover: hover) and (pointer: fine) {   /* .corre (mediocielo.js): la página se está moviendo, y levantar cada carta que pasa debajo del mouse la trabaría */
   :where(:root:not(.corre)) .carta:hover .carta__hoja { transform: rotate(calc(var(--a) * -1)) translateY(-1.6rem) scale(1.04); }
   :where(:root:not(.corre)) .mano li:has(+ li .carta:hover) .carta__hoja { transform: translateX(-14px); }
   :where(:root:not(.corre)) .mano li:has(.carta:hover) + li .carta__hoja { transform: translateX(14px); }
@@ -1242,7 +1242,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 @keyframes punto { from { opacity: 0; } }
 .viva:not(.llego) .insignia__nombre { animation: nombre 1100ms var(--salida) 80ms backwards; }
 @keyframes nombre { from { letter-spacing: .05em; opacity: .001; transform: translateY(.08em); } 45% { opacity: 1; } }
-.insignia__brillo { visibility: hidden; }   /* se enciende solo mientras pasa (vida.js) */
+.insignia__brillo { visibility: hidden; }   /* se enciende solo mientras pasa (mediocielo.js) */
 
 .viva .mesa .emblema { transition: opacity 320ms ease, transform 900ms var(--salida); }
 .viva .mesa a::after { transition: transform 420ms var(--salida); }
@@ -1373,10 +1373,10 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 
 /* ---------- Sin placa de video ----------
    Hay computadoras con la aceleración por gráficos apagada: ahí el procesador arma la pantalla entera en cada cuadro.
-   nubes.js lo averigua en cada visita y pone .llana. Medido por punto de pantalla, apoyar una lámina derecha cuesta 1;
+   mediocielo.js lo averigua en cada visita y pone .llana. Medido por punto de pantalla, apoyar una lámina derecha cuesta 1;
    estirarla o correrla media fracción de punto, 5; girarla, 7; volver a pintarla, mucho más. Entonces acá nada grande
    gira, se estira ni se repinta: se desliza de a un punto entero (--punto), aparece, o gira en piezas chicas. Las que
-   están lejos de la pantalla no tienen lámina propia (.cerca, vida.js). A la vista, la página es la misma. */
+   están lejos de la pantalla no tienen lámina propia (.cerca, mediocielo.js). A la vista, la página es la misma. */
 
 .llana .cielo__giro { inset: 0; will-change: auto; }
 /* Cada cielo es una pantalla entera, y a medio aparecer cuesta el doble. Entonces siempre hay uno solo, entero: para pasar de uno a otro lo
@@ -1390,7 +1390,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .llana .rueda__capa { transform: none !important; }
 
 /* Las ruedas: un aro que gira es igual a uno quieto. Queda quieto, y giran sus signos y sus divisiones, cada uno por su
-   cuenta (vida.js los pasa a un dibujo aparte). --alto: qué tan arriba está cada uno, de -1 a 1 */
+   cuenta (mediocielo.js los pasa a un dibujo aparte). --alto: qué tan arriba está cada uno, de -1 a 1 */
 .llana .aro { transform: none; will-change: auto; }
 /* lo quieto no se entera de lo que cambia: si lo hereda, se vuelve a pintar. Vale para el dibujo entero, y no solo para lo de adentro (salvo el aro
    que se corre): según en qué momento de la primera visita se sepa que no hay placa, el navegador lo repinta igual en cada paso */
@@ -1417,7 +1417,7 @@ blockquote { color: var(--marfil); font: italic 500 var(--t-frase)/1.28 var(--ti
 .llana .plan__rueda::before, .llana .plan__capa:not(.aro--moviles, .plan__capa--rapidos, .plan__capa--lentos) { -webkit-mask: linear-gradient(transparent calc(50% - 50svh), #000 calc(50% - 32svh) calc(50% + 22svh), transparent calc(50% + 50svh)) no-clip; mask: linear-gradient(transparent calc(50% - 50svh), #000 calc(50% - 32svh) calc(50% + 22svh), transparent calc(50% + 50svh)) no-clip; }
 .llana .plan__capa { transform: none; }
 .llana .plan__capa:not(.aro--moviles, .plan__capa--rapidos, .plan__capa--lentos) { box-sizing: content-box; padding: 20%; margin: -20%; }   /* la máscara corta en el borde de la caja, y el segundo aro y los rayos se salen */
-/* Cada capa tiene lámina propia solo mientras aparece; después queda pintada con las demás (.lista, vida.js). El aro y las casas van juntos */
+/* Cada capa tiene lámina propia solo mientras aparece; después queda pintada con las demás (.lista, mediocielo.js). El aro y las casas van juntos */
 .plan__base { position: absolute; inset: 0; opacity: calc(.25 + .75 * var(--a0, 1)); }
 .plan__base > .plan__capa:nth-child(n) { opacity: 1; will-change: auto; }
 .llana .cerca :is(.plan__base, .plan__base ~ .plan__capa:not(.aro--moviles, .plan__capa--rapidos, .plan__capa--lentos)):not(.lista) { will-change: opacity; }
