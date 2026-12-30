@@ -435,7 +435,7 @@
     if (arriba < -40 || arriba > 140) { if (global.Vida) global.Vida.llevar(raiz, quieta()); else raiz.scrollIntoView({ block: 'start', behavior: 'instant' }); }
     girarHacia(c, primera ? 2900 : 1700, datos.partes, () => {          // la respuesta entra cuando el cielo ya frena
       pregunta.hidden = true; formulario.hidden = true; respuesta.hidden = false; lectura.hidden = false;
-      raiz.classList.remove('natal--gira'); raiz.classList.add('natal--listo');
+      raiz.classList.remove('natal--gira');
       respuesta.focus({ preventScroll: true });
       $('[data-aviso]').textContent = `Tu Medio Cielo está en ${s.nombre}, a ${s.grado} grados.`;
     });
@@ -443,7 +443,6 @@
 
   $('[data-cambiar]').addEventListener('click', () => {
     pregunta.hidden = false; formulario.hidden = false; respuesta.hidden = true; lectura.hidden = true;
-    raiz.classList.remove('natal--listo');
     escribir.forEach((a, i) => { a.href = base[i]; });
     campos.fecha.focus();
   });

@@ -406,7 +406,8 @@ parte(global => {
     }
 
     medir() {
-      const { clientWidth: W, clientHeight: H } = this.lienzo.parentNode, sobra = this.margen(), w = W - 2 * sobra, h = H - 2 * sobra;
+      /* la medida con sus decimales: redondeada, con Windows al 125 % sobra una fila de puntos, y al encogerla las estrellas chicas se ablandan */
+      const caja = getComputedStyle(this.lienzo.parentNode), W = parseFloat(caja.width), H = parseFloat(caja.height), sobra = this.margen(), w = W - 2 * sobra, h = H - 2 * sobra;
       if (!W || !H || (w === this.w && h === this.h && sobra === this.sobra)) return false;
       this.sobra = sobra;
       this.dpr = Math.min(global.devicePixelRatio || 1, 2);
@@ -643,6 +644,19 @@ parte(global => {
     return c;
   }
 
+  /**
+   * Tira de un punto de ancho, opaca hasta la altura «desde» y transparente en «hasta» (de 0 a 1): recorta la Luna con un borde suave.
+   * Con una máscara del CSS o un degradado, la placa de video se detiene a aprender otro dibujo justo cuando la Luna aparece.
+   */
+  function tira(n, desde, hasta) {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = 1; c.height = n;
+    const d = x.createImageData(1, n);
+    for (let j = 0; j < n; j++) d.data[j * 4 + 3] = 255 * (hasta - (j + 0.5) / n) / (hasta - desde);   // lo que se pasa de 0 y 255 se recorta solo
+    x.putImageData(d, 0, 0);
+    return c;
+  }
+
   const fotos = {}, lunas = new WeakMap();
 
   function cargar(ruta) {
@@ -677,14 +691,16 @@ parte(global => {
     dia.globalCompositeOperation = 'destination-in'; dia.drawImage(mapa, -m, -m, n, n);
     x.globalCompositeOperation = 'lighten'; x.drawImage(dia.canvas, -m, -m);
     x.globalCompositeOperation = 'destination-in'; x.fillStyle = TIERRA; x.arc(0, 0, R, 0, 7); x.fill();
+    if (l.abajo) { x.imageSmoothingQuality = 'low'; x.drawImage(tira(n, ...l.abajo), -m, -m, n, n); }
   }
 
   /**
    * Pinta la Luna tan grande como entre en el lienzo y la repinta si cambia de medida.
    * noche: el color del cielo justo detrás; la cara oscura lo tapa, con sus estrellas.
+   * abajo: entre qué alturas se desvanece, de 0 (arriba) a 1. Sin eso, entera.
    * La promesa da true si usó la foto y false si quedó el disco liso.
    */
-  async function pintar(lienzo, fase, { noche = '#0a0f2a', imagen = FOTO } = {}) {
+  async function pintar(lienzo, fase, { noche = '#0a0f2a', imagen = FOTO, abajo } = {}) {
     if (!Number.isFinite(fase)) throw new RangeError('fase: ' + fase);
     let l = lunas.get(lienzo);
     if (!l) {
@@ -692,7 +708,7 @@ parte(global => {
       new ResizeObserver(() => 'foto' in l && dibujar(lienzo, l)).observe(lienzo);
       lienzo.addEventListener('contextrestored', () => { l.clave = ''; if ('foto' in l) dibujar(lienzo, l); });
     }
-    Object.assign(l, { fase, noche });
+    Object.assign(l, { fase, noche, abajo });
     l.foto = await (fotos[imagen] = fotos[imagen] || cargar(imagen));
     dibujar(lienzo, l);
     return !!l.foto;
@@ -827,10 +843,11 @@ luego(global => {
   };
 
   /** Escribe los puntos en el lienzo mismo. En la primera visita la placa de video está ocupada aprendiendo a dibujar la página, y quien le pide un lienzo
-      común se queda esperándola: ahí se le pasa la imagen ya hecha, que no espera a nadie. En las demás visitas lo común es lo más rápido. */
+      común se queda esperándola: ahí se le pasa la imagen ya hecha, que no espera a nadie. En las demás visitas lo común es lo más rápido.
+      A ese pase no hay que decirle que la imagen es opaca: Chrome deja de dibujar lo de atrás, y a medio aparecer el cielo se ve negro. */
   let primera = true; try { primera = !localStorage.getItem('placa'); } catch { /* sin permiso para guardar: siempre parece la primera */ }
   const volcar = (lienzo, puntos, w, h) => {
-    const foto = new ImageData(puntos, w, h), vez = lienzo.vez = (lienzo.vez || 0) + 1, pase = primera && global.createImageBitmap && lienzo.getContext('bitmaprenderer', { alpha: false });
+    const foto = new ImageData(puntos, w, h), vez = lienzo.vez = (lienzo.vez || 0) + 1, pase = primera && global.createImageBitmap && lienzo.getContext('bitmaprenderer');
     const escribir = como => { lienzo.width = w; lienzo.height = h; como(); lienzo.style.display = ''; despegar(lienzo); };
     if (pase) createImageBitmap(foto).then(m => { if (lienzo.vez === vez) escribir(() => pase.transferFromImageBitmap(m)); });
     else escribir(() => lienzo.getContext('2d', { alpha: false }).putImageData(foto, 0, 0));
@@ -873,6 +890,12 @@ luego(global => {
     }
     return orden;
   }
+
+  /** Lo que dice «ahora» se repasa cada minuto, y enseguida al volver a la pestaña después de un rato. */
+  const alDia = []; let ultima = Date.now();
+  const repasar = () => { if (document.hidden || Date.now() - ultima < 50000) return; ultima = Date.now(); for (const f of alDia) f(); };
+  global.AlDia = f => { if (alDia.push(f) === 1) { setInterval(repasar, 60000); document.addEventListener('visibilitychange', repasar); } };
+
   function poner(rueda, ms) {
     const c = C.cielo(ms, ...BUENOS_AIRES);
     const astros = separar(C.CUERPOS.map(k => ({ k, l: c.cuerpos[k] })), 6.4);
@@ -882,8 +905,6 @@ luego(global => {
       if (!el) continue;
       el.style.setProperty('--l', `${a.v.toFixed(2)}deg`);
       el.classList.toggle('rueda__astro--bajo', C.vuelta(a.l - c.asc) < 180);        // está debajo del horizonte
-      const s = C.enSigno(a.l);
-      el.querySelector('text').textContent = `${el.dataset.nombre || (el.dataset.nombre = el.querySelector('text').textContent)}, ${s.grado}° ${s.nombre}`;
       marcas += `M${punto(408, a.l)}L${punto(415, a.l)}M${punto(449, a.l)}L${punto(456, a.l)}`;
     }
     for (let i = 0; i < C.CUERPOS.length; i++) for (let j = i + 1; j < C.CUERPOS.length; j++) {
@@ -919,36 +940,38 @@ luego(global => {
   }
 
   function iniciar(rueda) {
-    let c = poner(rueda, Date.now());
-    let giro = c.asc;
+    let c = poner(rueda, Date.now()), giro = c.asc, luces = '';
     rueda.classList.add('rueda--lista');
     rueda.style.setProperty('--giro', `${giro}deg`);
     const despejada = () => despejar(rueda, giro);
     despejada(); addEventListener('resize', despejada, { passive: true });
 
-    setInterval(() => {
-      if (document.hidden) return;
-      const n = poner(rueda, Date.now());
-      giro += C.vuelta(n.asc - C.vuelta(giro));      // siempre hacia adelante, sin saltar en 360
-      rueda.style.setProperty('--giro', `${giro}deg`); despejada(); acomodar(rueda, n);
-    }, 60000);
-
-    const luces = `Sol en ${C.enSigno(c.cuerpos.sol).nombre}, Luna en ${C.enSigno(c.cuerpos.luna).nombre}`, grabar = (k, t) => { const e = rueda.querySelector(`[data-leyenda="${k}"]`); if (e) e.textContent = t; };
-    grabar('lugar', 'El cielo de ahora sobre Buenos Aires'); grabar('luces', luces);
+    const texto = document.querySelector('[data-cielo-ahora]'), grabar = (k, t) => { const e = rueda.querySelector(`[data-leyenda="${k}"]`); if (e) e.textContent = t; };
+    const nombrar = () => {
+      const son = `Sol en ${C.enSigno(c.cuerpos.sol).nombre}, Luna en ${C.enSigno(c.cuerpos.luna).nombre}`; if (son === luces) return;
+      luces = son; grabar('luces', luces); if (texto) texto.textContent = `La rueda muestra el cielo de ahora sobre Buenos Aires: ${luces}. Las estrellas del fondo son las de esta noche.`;
+    };
+    grabar('lugar', 'El cielo de ahora sobre Buenos Aires'); nombrar();
     acomodar(rueda, c); if (document.fonts) document.fonts.ready.then(() => acomodar(rueda, c));
-    const texto = document.querySelector('[data-cielo-ahora]');
-    if (texto) texto.textContent = `La rueda muestra el cielo de ahora sobre Buenos Aires: ${luces}. Las estrellas del fondo son las de esta noche.`;
+    global.AlDia(() => {
+      c = poner(rueda, Date.now());
+      giro += C.vuelta(c.asc - C.vuelta(giro));      // siempre hacia adelante, sin saltar en 360
+      rueda.style.setProperty('--giro', `${giro}deg`); despejada(); nombrar(); acomodar(rueda, c);
+    });
   }
 
   /* El arco del día (inicio): al llegar arriba queda el signo que pasa ahora por el Medio Cielo de Buenos Aires */
   function cenit(caja) {
-    const c = C.cielo(Date.now(), ...BUENOS_AIRES), s = C.enSigno(c.mc);
-    caja.style.setProperty('--mc', c.mc.toFixed(2));
-    caja.querySelector(`[data-signo="${s.indice}"]`).classList.add('llega');
-    caja.querySelector(`[data-placa="${s.indice}"]`).removeAttribute('hidden');
-    for (const k of ['sol', 'luna']) caja.querySelector(`[data-cenit="${k}"]`).setAttribute('transform', `rotate(${(-c.cuerpos[k]).toFixed(2)})`);
-    const texto = document.querySelector('[data-cenit-ahora]');
-    if (texto) texto.textContent = `Ahora mismo pasa ${s.nombre}.`;
+    const texto = document.querySelector('[data-cenit-ahora]'); let esta = null;
+    const marcar = (i, si) => { caja.querySelector(`[data-signo="${i}"]`).classList.toggle('llega', si); caja.querySelector(`[data-placa="${i}"]`).toggleAttribute('hidden', !si); };
+    const mirar = () => {                                                              // cambia de signo cada dos horas
+      const c = C.cielo(Date.now(), ...BUENOS_AIRES), s = C.enSigno(c.mc); if (s.indice === esta) return;
+      if (esta !== null) marcar(esta, false); marcar(s.indice, true); esta = s.indice;
+      caja.style.setProperty('--mc', c.mc.toFixed(2));
+      for (const k of ['sol', 'luna']) caja.querySelector(`[data-cenit="${k}"]`).setAttribute('transform', `rotate(${(-c.cuerpos[k]).toFixed(2)})`);
+      if (texto) texto.textContent = `Ahora mismo pasa ${s.nombre}.`;
+    };
+    mirar(); global.AlDia(mirar);
   }
 
   if (C) document.querySelectorAll('[data-rueda]').forEach(iniciar);
@@ -1026,13 +1049,17 @@ luego(global => {
 
   /* La Luna de hoy */
   aparte(() => {
-    const luna = $('[data-luna]'), C = global.Cielo, L = global.Luna;
+    const luna = $('[data-luna]'), C = global.Cielo, L = global.Luna, texto = $('[data-luna-texto]');
     if (!luna || !C || !L) return;
-    const { cuerpos, fase } = C.cielo(Date.now(), -34.6037, -58.3816), nombre = L.nombre(fase);
-    const cerca = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { cerca.disconnect(); L.pintar(luna, fase).then(() => { if (sinPlaca()) global.Pulso.cuajar(luna); }); } }, { rootMargin: '600px' });
+    let fase, frase, pintada = false; const pintar = () => L.pintar(luna, fase, { abajo: [0.6, 0.88] }).then(() => { if (sinPlaca()) global.Pulso.cuajar(luna); });
+    const mirar = () => {
+      const c = C.cielo(Date.now(), -34.6037, -58.3816), nombre = L.nombre(c.fase), hoy = `Hoy: ${/^luna/i.test(nombre) ? nombre : 'Luna ' + nombre} en ${C.enSigno(c.cuerpos.luna).nombre}, ${Math.round(L.iluminada(c.fase) * 100)}\u00a0% iluminada. Así se ve desde Argentina.`;
+      if (hoy === frase) return;
+      frase = hoy; fase = c.fase; if (texto) texto.textContent = frase; if (pintada && luna.clientWidth) pintar();
+    };
+    mirar(); if (global.AlDia) global.AlDia(mirar);
+    const cerca = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { cerca.disconnect(); pintada = true; pintar(); } }, { rootMargin: '600px' });
     cerca.observe(luna);
-    const texto = $('[data-luna-texto]');
-    if (texto) texto.textContent = `Hoy: ${/^luna/i.test(nombre) ? nombre : 'Luna ' + nombre} en ${C.enSigno(cuerpos.luna).nombre}, ${Math.round(L.iluminada(fase) * 100)}\u00a0% iluminada. Así se ve desde Argentina.`;
   });
 
   /* Escribinos, siempre a mano: en la cabecera, o en el ícono fijo del teléfono. El mensaje acompaña lo que se está mirando */
@@ -1407,8 +1434,8 @@ void main() {
   /** Abre un pintor: en un hilo aparte o, si el navegador no puede, en este. */
   const abrirPintor = (enHilo, escuchar) => {
     if (enHilo) {
-      const w = new Worker(URL.createObjectURL(new Blob([`(${pintor})(self, ${bmp})`], { type: 'text/javascript' })));
-      w.onmessage = e => escuchar(e.data); w.onerror = () => escuchar({ que: 'prueba', r: 'no' });
+      const url = URL.createObjectURL(new Blob([`(${pintor})(self, ${bmp})`], { type: 'text/javascript' })), w = new Worker(url);
+      w.addEventListener('message', () => URL.revokeObjectURL(url), { once: true }); w.onmessage = e => escuchar(e.data); w.onerror = () => escuchar({ que: 'prueba', r: 'no' });
       cerrar = () => w.terminate(); return (m, t) => w.postMessage(m, t);
     }
     const yo = { postMessage: m => setTimeout(() => escuchar(m)) }; pintor(yo, bmp); cerrar = () => {}; return m => yo.onmessage({ data: m });
@@ -1437,7 +1464,7 @@ void main() {
   requestAnimationFrame(() => requestAnimationFrame(() => { if (paso && bancos.some(b => b.quieta || b.lista)) paso.finished.then(empezar, empezar); else empezar(); }));
 
   /* ---------- La página que se prepara antes del clic ----------
-     El navegador la arma sin mostrarla y, hasta que se la ve, sin otros hilos (partes.js). Las nubes que van a estar a la vista al llegar las pinta
+     El navegador la arma sin mostrarla y, hasta que se la ve, sin otros hilos (lo pide la cabeza de cada página). Las nubes que van a estar a la vista al llegar las pinta
      igual este, que todavía no frena a nadie: sin placa, la lámina definitiva; con placa, una imagen quieta del instante en que arranca la que se
      mueve, que después ocupa su lugar. */
   const adelantar = () => {
@@ -1592,7 +1619,7 @@ luego(global => {
      El número se anota en las piezas que lo usan (data-mueve) y no en la sección entera, para no recalcular también sus textos. */
 
   const escenas = $$('[data-escena]').map(e => { const m = $$('[data-mueve]', e); return { e, d: e.dataset, en: m.length ? m : [e], p: null, meta: 0, cerca: false }; });
-  const anotar = (s, p) => { if (p !== s.p) { s.p = p; for (const x of s.en) x.style.setProperty('--p', p.toFixed(4)); } };
+  const anotar = (s, p) => { if (p !== s.p) { s.p = p; for (const x of s.en) { x.style.setProperty('--p', p.toFixed(4)); x.classList.toggle('entero', p === 1); } } };
   const ultima = $('[data-escena="entra"]'); let techo = 9, dia = 0;                      // el cierre: a cuántas pantallas está, y cuánto amaneció
   const avance = ({ e, d }) => {
     const r = e.getBoundingClientRect(); if (e === ultima) techo = r.top / VH;
@@ -1615,7 +1642,7 @@ luego(global => {
     if (!cielo) return sigue;
     /* La noche se ahonda donde se lee, y al final aclara. Lo que está tapado del todo no se dibuja */
     const luz = final ? (viva ? final.p : final.meta) : 0; dia = entre((luz - 0.1) / 0.88) ** 1.4;
-    if (llana()) {                                                                       // de a un cielo por vez, y un velo liso para pasar de uno a otro (12-sin-placa.css)
+    if (llana()) {                                                                       // de a un cielo por vez, y un velo liso para pasar de uno a otro («Sin placa de video», en mediocielo.css)
       const bajo = entre((Y - VH * 0.45) / (VH * 0.55)), cruce = 1 - Math.abs(2 * bajo - 1), cierra = entre((1.2 - techo) / 0.3), de_noche = !dia && cierra < 1;
       noche.style.opacity = de_noche && bajo < 0.5 ? '' : 0; hondo.style.opacity = +(de_noche && bajo >= 0.5); alba.style.opacity = +(dia > 0);
       velo.style.opacity = (dia ? 1 - dia : Math.max(cruce * cruce * (3 - 2 * cruce), cierra)).toFixed(3);
@@ -1642,7 +1669,7 @@ luego(global => {
 
   /* ---------- Sin placa de video ----------
      Girar una superficie grande es lo más caro para el procesador. Un aro es igual a sí mismo en cualquier ángulo: queda quieto, y
-     los signos con sus divisiones pasan a un dibujo aparte, donde gira cada uno por su cuenta (12-sin-placa.css) */
+     los signos con sus divisiones pasan a un dibujo aparte, donde gira cada uno por su cuenta («Sin placa de video», en mediocielo.css) */
 
   const partir = () => {
     if (!llana()) return;
