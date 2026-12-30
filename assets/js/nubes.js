@@ -339,17 +339,17 @@ void main() {
 
   /* Primero, la página. La placa de video tarda en despertar y frena todo lo que se esté dibujando: la despierta el pintor, desde su hilo */
   const empezar = () => {
-    let resuelto = false, probando = null;
+    const enHilo = typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function'; let resuelto = false, probando = null;
     const seguir = r => {
       if (resuelto) return; resuelto = true; clearTimeout(apuro);
-      aparte = r !== 'no'; if (!aparte) { cerrar(); const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); r = gl ? 'placa' : 'procesador'; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); probando = abrirPintor(false, oir); }
+      aparte = enHilo && r !== 'no'; if (r === 'no') { cerrar(); const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); r = gl ? 'placa' : 'procesador'; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); probando = abrirPintor(false, oir); }
       const floja = leer() === 'floja' && r === 'placa'; laminas = r !== 'placa' || floja; guardar(r !== 'placa' ? 'no' : floja ? 'floja' : 'si');
       raiz.classList.toggle('llana', r !== 'placa'); raiz.classList.add('placa-lista'); dispatchEvent(new Event('placa'));
       decir = probando; decir({ que: 'cambio', alba: luzAlba, anda: !calma && !quieto.matches, pausa: document.hidden, prisa });
       amanecer(); mirar();
     };
     const apuro = setTimeout(() => seguir('no'), 4000);
-    try { probando = abrirPintor(typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function', m => (m.que === 'prueba' ? seguir(m.r) : oir(m))); probando({ que: 'probar' }); } catch { seguir('no'); }
+    try { probando = abrirPintor(enHilo, m => (m.que === 'prueba' ? seguir(m.r) : oir(m))); probando({ que: 'probar' }); } catch { seguir('no'); }
   };
   const terminar = () => {
     bancos.forEach(desarmar); for (const o of [cerca, lejos, ver, tamano]) o.disconnect(); cerrar(); decir = null;
