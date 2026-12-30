@@ -53,7 +53,8 @@
     momentos.forEach(m => {
       const s = $('summary', m);
       s.addEventListener('click', () => {
-        const y = s.getBoundingClientRect().top, fin = performance.now() + 420;
+        const y = s.getBoundingClientRect().top; let fin = performance.now() + 420;
+        addEventListener('wheel', () => { fin = 0; }, { once: true, passive: true });   // salvo que la persona ya esté bajando
         const seguir = () => { const d = s.getBoundingClientRect().top - y; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: 'instant' }); if (performance.now() < fin) requestAnimationFrame(seguir); };
         requestAnimationFrame(seguir);
       });

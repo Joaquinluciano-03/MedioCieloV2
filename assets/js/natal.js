@@ -404,7 +404,7 @@
     const primera = !veces++;
     raiz.classList.add('natal--gira');
     const arriba = raiz.getBoundingClientRect().top;
-    if (arriba < -40 || arriba > 140) raiz.scrollIntoView({ block: 'start', behavior: quieta() ? 'instant' : 'smooth' });
+    if (arriba < -40 || arriba > 140) { if (global.Vida) global.Vida.llevar(raiz, quieta()); else raiz.scrollIntoView({ block: 'start', behavior: 'instant' }); }
     girarHacia(c, primera ? 2900 : 1700, datos.partes, () => {          // la respuesta entra cuando el cielo ya frena
       pregunta.hidden = true; formulario.hidden = true; respuesta.hidden = false; lectura.hidden = false;
       raiz.classList.remove('natal--gira'); raiz.classList.add('natal--listo');

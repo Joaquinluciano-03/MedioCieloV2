@@ -22,15 +22,70 @@
   const pedir = () => { if (!cuadro && !document.hidden) cuadro = requestAnimationFrame(paso); };
   function paso(ms) {
     cuadro = 0;
-    const dt = Math.min(0.12, (ms - (antes || ms - 16)) / 1000); antes = ms;
+    const lapso = (ms - (antes || ms - 16)) / 1000, dt = Math.min(0.12, lapso); antes = ms;
+    let sigue = correrse(lapso);                                                           // primero la página, después lo que la sigue
     Y = scrollY; VH = innerHeight; recorrido = Math.max(1, raiz.scrollHeight - VH);
     for (const m of medidas) m();
-    let sigue = false;
     for (const t of tareas) sigue = t(dt) || sigue;
     if (sigue) pedir(); else antes = 0;
   }
   /** Se acerca a la meta con inercia; devuelve la meta cuando ya no se nota la diferencia. */
   const acercar = (v, meta, dt, prisa = 9, fin = 0.0006) => { const s = v + (meta - v) * (1 - Math.exp(-dt * prisa)); return Math.abs(meta - s) < fin ? meta : s; };
+
+  /* ---------- El scroll, apenas más suave ----------
+     La ruedita del mouse mueve la página de a saltos, y hay computadoras donde el navegador no los suaviza. Acá cada salto es un envión corto que
+     frena solo, y la página se corre en el mismo cuadro en que se mide todo lo demás: ninguna escena queda atrás. El panel táctil, el dedo, el
+     teclado y la barra siguen siendo los del navegador, y cualquiera de ellos corta el envión. */
+
+  const RUEDITA = 16;                                                                    // cuánto apura cada salto: con 10 es más lento y suave; con 24, más directo
+  let envion = null, rodo = 0, saltos = false;                                           // envion: dónde está la página (y), a qué velocidad (v), hasta dónde va (meta) y con cuánta prisa
+  const tope = () => Math.max(0, raiz.scrollHeight - innerHeight), posar = y => scrollTo({ top: y, behavior: 'instant' }), soltar = () => { envion = null; };
+  /** Si a la página la corrió otra cosa: de a poco, es el contenido que se acomoda (una frase que se cierra) y el envión sigue desde ahí; de golpe, manda lo otro. */
+  const conciliar = () => { const s = envion, d = s ? scrollY - s.puesta : 0; if (Math.abs(d) < 2) return; if (Math.abs(d) > innerHeight * 0.2) return soltar(); s.y += d; s.meta += d; s.puesta += d; };
+  function correrse(dt) {
+    if (!viva) soltar(); conciliar();
+    const s = envion; if (!s) return false;
+    if (s.en) s.meta = entre(s.en.getBoundingClientRect().top + scrollY - s.aire, 0, tope());                 // el destino puede acomodarse mientras se llega
+    const x = s.y - s.meta, k = Math.max(s.prisa, Math.min(16, 640 / Math.abs(x))), c = s.v + k * x, e = Math.exp(-k * dt), punto = devicePixelRatio || 1;   // un resorte sin rebote, que en los últimos puntos no se demora
+    s.y = s.meta + (x + c * dt) * e; s.v = (s.v - c * k * dt) * e;
+    const fin = Math.abs(s.y - s.meta) < 0.5 && Math.abs(s.v) < 40;
+    posar(fin ? s.meta : Math.round(s.y * punto) / punto); s.puesta = scrollY; if (fin) soltar();
+    return !fin;
+  }
+  if (!/^(Mac|iP)/.test(navigator.platform)) addEventListener('wheel', e => {               // en una Mac la ruedita ya viene suave
+    if (e.deltaMode || !e.deltaY) return;                                                  // y Firefox trae la suya
+    const d = e.deltaY, largo = Math.abs(d), w = Math.abs(e.wheelDeltaY || 0);
+    if (e.timeStamp - rodo > 250) saltos = w > 0 && w % 120 === 0 && largo > 12 && w !== largo && w !== largo * 3;   // un mouse manda saltos enteros; el panel táctil, de a poquito
+    rodo = e.timeStamp;
+    if (!viva || !saltos || !e.cancelable || e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || (global.visualViewport && visualViewport.scale > 1.01) || (e.target.closest && e.target.closest('dialog, .lugares'))) return;
+    e.preventDefault(); conciliar();
+    const y = envion ? envion.y : scrollY, suma = envion && !envion.en && (envion.meta - y) * d > 0;          // girar para el otro lado manda enseguida
+    envion = { y, v: envion ? envion.v : 0, meta: entre((suma ? envion.meta : y) + d, 0, tope()), prisa: RUEDITA, puesta: scrollY };
+    pedir();
+  }, { passive: false });
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, soltar, { capture: true, passive: true });
+
+  /** Lleva la página hasta un elemento, o hasta arriba de todo. El navegador dice dónde queda, con sus márgenes; acá se pone solo el viaje. */
+  const llevar = (en, enseguida) => {
+    soltar();
+    const desde = scrollY; if (en) en.scrollIntoView({ block: 'start', behavior: 'instant' }); else posar(0);
+    const hasta = scrollY, largo = Math.abs(hasta - desde); if (!viva || enseguida || largo < 2) return;
+    const aire = en ? en.getBoundingClientRect().top : 0; posar(desde);
+    envion = { y: desde, v: 0, meta: hasta, en: hasta < tope() - 1 ? en : null, aire, prisa: 2 / entre(0.1 + Math.sqrt(largo) / 300, 0.14, 0.3), puesta: scrollY };
+    pedir();
+  };
+  global.Vida = { llevar };
+
+  /* Los enlaces a esta misma página la recorren en vez de saltar o de cargarla de nuevo. El inicio puede llamarse «/» o «/index.html» */
+  const lugar = ruta => ruta.replace(/(^|\/)index(\.html)?$/, '$1').replace(/\.html$/, '');
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || a.target || a.protocol !== location.protocol || a.host !== location.host || lugar(a.pathname) !== lugar(location.pathname)) return;
+    const en = a.hash ? document.getElementById(a.hash.slice(1)) : null, menu = a.closest('dialog[open]'); if (a.hash && !en) return;
+    e.preventDefault(); if (menu) menu.close();
+    const y = scrollY; if (a.hash) location.hash = a.hash; else if (location.hash) history.pushState(null, '', location.pathname + location.search);
+    posar(y); llevar(en, !e.detail);                                                       // con el teclado, sin viaje
+  });
 
   /* ---------- Escenas ----------
      El número se anota en las piezas que lo usan (data-mueve) y no en la sección entera, para no recalcular también sus textos. */

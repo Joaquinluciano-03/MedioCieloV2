@@ -71,7 +71,7 @@
   fila.addEventListener('change', () => { pista.scrollLeft = 0; if (fila.matches) centrar(activo, 'instant'); });
 
   const deDireccion = () => paneles.findIndex(p => p.id === location.hash.slice(1));
-  const mostrar = behavior => raiz.scrollIntoView({ block: 'start', behavior });
+  const mostrar = behavior => { if (behavior === 'smooth' && globalThis.Vida) Vida.llevar(raiz); else raiz.scrollIntoView({ block: 'start', behavior }); };   // hay navegadores que no suavizan nada: el viaje es el de vida.js
   addEventListener('hashchange', () => { const i = deDireccion(); if (i >= 0) { elegir(i, { direccion: false }); mostrar('instant'); } });
   document.querySelectorAll('.temas a').forEach(a => a.addEventListener('click', e => {       // los nombres de la entrada llevan a su lámina
     e.preventDefault();
